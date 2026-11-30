@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Table, {
   TableBody,
@@ -11,6 +11,7 @@ import Table, {
   type TableHeaderSortAnnouncements
 } from './';
 import { SORT_ANNOUNCEMENTS_REQUIRED_ISSUE } from './TableHeader';
+import { SORT_ANNOUNCEMENT_DELAY } from './Table';
 import Dialog from '../Dialog';
 import axe from '../../axe';
 
@@ -628,13 +629,27 @@ describe('sort announcements', () => {
   };
 
   let consoleWarn: jest.SpyInstance;
+  let user: ReturnType<typeof userEvent.setup>;
+
+  const waitForAnnouncementDelay = () =>
+    act(() => {
+      jest.advanceTimersByTime(SORT_ANNOUNCEMENT_DELAY);
+    });
+
+  const clickSortButton = async (name: string) => {
+    await user.click(screen.getByRole('button', { name }));
+    waitForAnnouncementDelay();
+  };
 
   beforeEach(() => {
+    jest.useFakeTimers();
+    user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => null);
   });
 
   afterEach(() => {
     consoleWarn.mockRestore();
+    jest.useRealTimers();
   });
 
   test('should not render a status region when no header passes sortAnnouncements', () => {
@@ -662,7 +677,7 @@ describe('sort announcements', () => {
   test('should announce the ascending text when the sort button is activated', async () => {
     render(<SortableTable />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await clickSortButton('Name');
 
     expect(screen.getByRole('status')).toHaveTextContent('Name, A to Z');
   });
@@ -670,8 +685,8 @@ describe('sort announcements', () => {
   test('should announce the descending text when the sort button is activated again', async () => {
     render(<SortableTable />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await clickSortButton('Name');
+    await clickSortButton('Name');
 
     expect(screen.getByRole('status')).toHaveTextContent('Name, Z to A');
   });
@@ -679,10 +694,62 @@ describe('sort announcements', () => {
   test('should announce the text of the header that was activated', async () => {
     render(<SortableTable />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Email' }));
+    await clickSortButton('Name');
+    await clickSortButton('Email');
 
     expect(screen.getByRole('status')).toHaveTextContent('Email, A to Z');
+  });
+
+  test('should leave the region empty until the announcement delay passes', async () => {
+    render(<SortableTable />);
+
+    await user.click(screen.getByRole('button', { name: 'Name' }));
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  test('should empty the region before repeating the same announcement', async () => {
+    render(<SortableTable />);
+    await clickSortButton('Name');
+    await user.click(screen.getByRole('button', { name: 'Reset sort' }));
+
+    await user.click(screen.getByRole('button', { name: 'Name' }));
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  test('should repeat the same announcement after the delay', async () => {
+    render(<SortableTable />);
+    await clickSortButton('Name');
+    await user.click(screen.getByRole('button', { name: 'Reset sort' }));
+
+    await clickSortButton('Name');
+
+    expect(screen.getByRole('status')).toHaveTextContent('Name, A to Z');
+  });
+
+  test('should drop a pending announcement when another sort button is activated', async () => {
+    render(<SortableTable />);
+    await user.click(screen.getByRole('button', { name: 'Name' }));
+    act(() => {
+      jest.advanceTimersByTime(SORT_ANNOUNCEMENT_DELAY - 50);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Email' }));
+    act(() => {
+      jest.advanceTimersByTime(50);
+    });
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  test('should cancel a pending announcement when the table unmounts', async () => {
+    const { unmount } = render(<SortableTable />);
+    await user.click(screen.getByRole('button', { name: 'Name' }));
+
+    unmount();
+
+    expect(jest.getTimerCount()).toBe(0);
   });
 
   test('should clear the announcement when an activated header becomes unsorted', async () => {
@@ -707,8 +774,8 @@ describe('sort announcements', () => {
     };
     render(<CyclingTable />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await clickSortButton('Name');
+    await clickSortButton('Name');
 
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
@@ -716,7 +783,8 @@ describe('sort announcements', () => {
   test('should not announce a sort change that does not follow a sort button activation', async () => {
     render(<SortableTable />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Reset sort' }));
+    await user.click(screen.getByRole('button', { name: 'Reset sort' }));
+    waitForAnnouncementDelay();
 
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
@@ -749,8 +817,8 @@ describe('sort announcements', () => {
     };
     render(<IgnoredSortTable />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Email' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await clickSortButton('Email');
+    await clickSortButton('Name');
 
     expect(screen.getByRole('status')).toHaveTextContent('Name, A to Z');
   });
@@ -787,7 +855,7 @@ describe('sort announcements', () => {
       )
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await clickSortButton('Name');
 
     expect(screen.getByRole('status')).toHaveTextContent('Name, A to Z');
     outside.remove();
@@ -796,7 +864,7 @@ describe('sort announcements', () => {
   test('should not add the announcement to the column header name', async () => {
     render(<SortableTable />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await clickSortButton('Name');
 
     expect(
       screen.getByRole('columnheader', { name: 'Name' })
@@ -909,7 +977,8 @@ describe('sort announcements', () => {
   test('returns 0 axe violations with sortAnnouncements', async () => {
     const { container } = render(<SortableTable />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await clickSortButton('Name');
+    jest.useRealTimers();
 
     const results = await axe(container);
     expect(results).toHaveNoViolations();

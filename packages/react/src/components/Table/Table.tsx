@@ -1,7 +1,15 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import classNames from 'classnames';
 import { TableProvider } from './TableContext';
 import Offscreen from '../Offscreen';
+
+export const SORT_ANNOUNCEMENT_DELAY = 150;
 
 export type Column = {
   align: ColumnAlignment;
@@ -99,6 +107,21 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
       : {};
 
     const [sortAnnouncement, setSortAnnouncement] = useState('');
+    const sortAnnouncementTimeout = useRef<
+      ReturnType<typeof setTimeout> | undefined
+    >(undefined);
+    const announceSort = useCallback((text: string) => {
+      clearTimeout(sortAnnouncementTimeout.current);
+      setSortAnnouncement('');
+      if (!text) return;
+      // Browsers update the accessibility tree about once per frame. Setting the
+      // text after the empty region renders makes a repeated text a change.
+      sortAnnouncementTimeout.current = setTimeout(
+        () => setSortAnnouncement(text),
+        SORT_ANNOUNCEMENT_DELAY
+      );
+    }, []);
+    useEffect(() => () => clearTimeout(sortAnnouncementTimeout.current), []);
     const [sortAnnouncementsCount, setSortAnnouncementsCount] = useState(0);
     const registerSortAnnouncements = useCallback(() => {
       setSortAnnouncementsCount((count) => count + 1);
@@ -122,7 +145,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
           <TableProvider
             layout={isGridLayout ? 'grid' : 'table'}
             columns={columns}
-            announceSort={setSortAnnouncement}
+            announceSort={announceSort}
             registerSortAnnouncements={registerSortAnnouncements}
           >
             {children}
