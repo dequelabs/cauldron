@@ -52,9 +52,9 @@ interface TableHeaderProps extends Omit<
    * version 8.
    */
   sortAnnouncements?: TableHeaderSortAnnouncements;
-  /** @deprecated No longer used. Sort state is communicated via aria-sort. */
+  /** @deprecated No longer used. Use `sortAnnouncements` instead. */
   sortAscendingAnnouncement?: string;
-  /** @deprecated No longer used. Sort state is communicated via aria-sort. */
+  /** @deprecated No longer used. Use `sortAnnouncements` instead. */
   sortDescendingAnnouncement?: string;
   align?: ColumnAlignment;
   /* Only applies a visual style to the header, does not change semantics */
@@ -103,7 +103,7 @@ const TableHeader = forwardRef<HTMLTableHeaderCellElement, TableHeaderProps>(
       ) {
         console.warn(
           '[TableHeader] The following props are deprecated and no longer used: sortAscendingAnnouncement, sortDescendingAnnouncement. ' +
-            'Sort state is communicated via aria-sort. ' +
+            'Use sortAnnouncements instead. ' +
             'See https://cauldron.dequelabs.com/components/Table for more information.'
         );
       }
