@@ -1,5 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useCallback, useMemo, useState } from 'react';
 import classNames from 'classnames';
 import { TableProvider } from './TableContext';
 import Offscreen from '../Offscreen';
@@ -105,11 +104,6 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
       setSortAnnouncementsCount((count) => count + 1);
       return () => setSortAnnouncementsCount((count) => count - 1);
     }, []);
-    const [announcementContainer, setAnnouncementContainer] =
-      useState<HTMLElement | null>(null);
-    useEffect(() => {
-      setAnnouncementContainer(document.body);
-    }, []);
 
     return (
       <>
@@ -134,12 +128,11 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
             {children}
           </TableProvider>
         </table>
-        {sortAnnouncementsCount > 0 &&
-          announcementContainer &&
-          createPortal(
-            <Offscreen role="status">{sortAnnouncement}</Offscreen>,
-            announcementContainer
-          )}
+        {sortAnnouncementsCount > 0 && (
+          <Offscreen role="status" className="Offscreen Table__sort-status">
+            {sortAnnouncement}
+          </Offscreen>
+        )}
       </>
     );
   }

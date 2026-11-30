@@ -11,6 +11,7 @@ import Table, {
   type TableHeaderSortAnnouncements
 } from './';
 import { SORT_ANNOUNCEMENTS_REQUIRED_ISSUE } from './TableHeader';
+import Dialog from '../Dialog';
 import axe from '../../axe';
 
 const renderDefaultTable = (props: React.ComponentProps<typeof Table> = {}) => {
@@ -762,18 +763,34 @@ describe('sort announcements', () => {
     ).not.toBeInTheDocument();
   });
 
-  test('should keep the table the last child of its container', () => {
+  test('should render the status region as the next sibling of the table', () => {
     render(<SortableTable />);
 
-    expect(screen.getByRole('table')).toBe(
-      screen.getByRole('table').parentElement?.lastElementChild
+    expect(screen.getByRole('table').nextElementSibling).toBe(
+      screen.getByRole('status')
     );
   });
 
-  test('should render the status region in the document body', () => {
-    render(<SortableTable />);
+  test('should announce the sort inside an open dialog', async () => {
+    const outside = document.createElement('div');
+    outside.setAttribute('data-testid', 'outside');
+    document.body.appendChild(outside);
+    render(
+      <Dialog show heading={{ text: 'Members', level: 2 }}>
+        <SortableTable />
+      </Dialog>
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('outside')).toHaveAttribute(
+        'aria-hidden',
+        'true'
+      )
+    );
 
-    expect(screen.getByRole('status').parentElement).toBe(document.body);
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Name, A to Z');
+    outside.remove();
   });
 
   test('should not add the announcement to the column header name', async () => {
