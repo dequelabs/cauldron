@@ -1,5 +1,5 @@
 import type { ColumnAlignment } from './Table';
-import React, { forwardRef, useEffect } from 'react';
+import React, { forwardRef, useEffect, useRef } from 'react';
 import classNames from 'classnames';
 import Icon from '../Icon';
 import { useTable } from './TableContext';
@@ -9,12 +9,49 @@ import useSharedRef from '../../utils/useSharedRef';
 // these match aria-sort's values
 type SortDirection = 'ascending' | 'descending' | 'none';
 
+export const SORT_ANNOUNCEMENTS_REQUIRED_ISSUE =
+  'https://github.com/dequelabs/cauldron/issues/TODO-sort-announcements-required';
+
+const SORT_ANNOUNCEMENT_TEXT_DOCS =
+  'https://cauldron.dequelabs.com/components/Table#writing-sort-announcements';
+
+/**
+ * Text a screen reader announces after the user activates a sortable
+ * header's button. Describe the new order in words that fit the column,
+ * and start with the column name so the user knows which column changed.
+ *
+ * Do not say "ascending" or "descending". Screen readers already read the
+ * direction from `aria-sort`, so the word would be announced twice.
+ *
+ * @example
+ * // A text column
+ * { ascending: 'Name, A to Z', descending: 'Name, Z to A' }
+ * @example
+ * // A date column
+ * { ascending: 'Last active, oldest first', descending: 'Last active, newest first' }
+ * @example
+ * // A number column
+ * { ascending: 'Issues, fewest first', descending: 'Issues, most first' }
+ */
+export type TableHeaderSortAnnouncements = {
+  /** Announced when the column becomes sorted ascending, such as "Name, A to Z". */
+  ascending: string;
+  /** Announced when the column becomes sorted descending, such as "Name, Z to A". */
+  descending: string;
+};
+
 interface TableHeaderProps extends Omit<
   React.ThHTMLAttributes<HTMLTableHeaderCellElement>,
   'align'
 > {
   sortDirection?: SortDirection;
   onSort?: () => void;
+  /**
+   * Text announced to screen readers after the user activates this header's
+   * sort button. Recommended for every sortable header, and required in
+   * version 8.
+   */
+  sortAnnouncements?: TableHeaderSortAnnouncements;
   /** @deprecated No longer used. Sort state is communicated via aria-sort. */
   sortAscendingAnnouncement?: string;
   /** @deprecated No longer used. Sort state is communicated via aria-sort. */
@@ -24,12 +61,15 @@ interface TableHeaderProps extends Omit<
   variant?: 'header' | 'cell';
 }
 
+const SORT_DIRECTION_WORDS = /ascending|descending/i;
+
 const TableHeader = forwardRef<HTMLTableHeaderCellElement, TableHeaderProps>(
   (
     {
       children,
       sortDirection,
       onSort,
+      sortAnnouncements,
       className,
       sortAscendingAnnouncement: _sortAscendingAnnouncement,
       sortDescendingAnnouncement: _sortDescendingAnnouncement,
@@ -41,13 +81,19 @@ const TableHeader = forwardRef<HTMLTableHeaderCellElement, TableHeaderProps>(
     ref
   ) => {
     const tableHeaderRef = useSharedRef<HTMLTableHeaderCellElement>(ref);
-    const { layout, columns } = useTable();
+    const { layout, columns, announceSort, registerSortAnnouncements } =
+      useTable();
     const tableGridStyles = useTableGridStyles({
       elementRef: tableHeaderRef,
       align,
       columns,
       layout
     });
+    const isSortable = !!onSort && !!sortDirection;
+    const hasSortAnnouncements =
+      !!sortAnnouncements?.ascending && !!sortAnnouncements?.descending;
+    const headerName = typeof children === 'string' ? ` "${children}"` : '';
+    const sortActivatedRef = useRef(false);
 
     useEffect(() => {
       if (process.env.NODE_ENV === 'production') return;
@@ -62,6 +108,57 @@ const TableHeader = forwardRef<HTMLTableHeaderCellElement, TableHeaderProps>(
         );
       }
     }, [_sortAscendingAnnouncement, _sortDescendingAnnouncement]);
+
+    useEffect(() => {
+      if (process.env.NODE_ENV === 'production') return;
+      if (!isSortable || hasSortAnnouncements) return;
+      console.warn(
+        `[TableHeader] The sortable header${headerName} has no sortAnnouncements. ` +
+          'Without them, screen readers do not announce the new sort order when the user sorts the column. ' +
+          'sortAnnouncements will be required in version 8. ' +
+          `See ${SORT_ANNOUNCEMENTS_REQUIRED_ISSUE}`
+      );
+    }, []);
+
+    useEffect(() => {
+      if (process.env.NODE_ENV === 'production') return;
+      if (!sortAnnouncements) return;
+      const { ascending, descending } = sortAnnouncements;
+      if (
+        SORT_DIRECTION_WORDS.test(ascending) ||
+        SORT_DIRECTION_WORDS.test(descending)
+      ) {
+        console.warn(
+          `[TableHeader] The sortAnnouncements for header${headerName} say "ascending" or "descending". ` +
+            'Screen readers already read the sort direction from aria-sort, so users hear it twice. ' +
+            'Describe the order instead, such as "Name, A to Z". ' +
+            `See ${SORT_ANNOUNCEMENT_TEXT_DOCS}`
+        );
+      }
+    }, [sortAnnouncements?.ascending, sortAnnouncements?.descending]);
+
+    useEffect(() => {
+      if (!hasSortAnnouncements) return;
+      return registerSortAnnouncements();
+    }, [hasSortAnnouncements, registerSortAnnouncements]);
+
+    useEffect(() => {
+      if (!sortActivatedRef.current) return;
+      sortActivatedRef.current = false;
+      if (!sortAnnouncements) return;
+      if (sortDirection === 'ascending') {
+        announceSort(sortAnnouncements.ascending);
+      } else if (sortDirection === 'descending') {
+        announceSort(sortAnnouncements.descending);
+      } else {
+        announceSort('');
+      }
+    }, [sortDirection]);
+
+    const handleSort = () => {
+      sortActivatedRef.current = true;
+      onSort?.();
+    };
 
     return (
       <th
@@ -80,9 +177,9 @@ const TableHeader = forwardRef<HTMLTableHeaderCellElement, TableHeaderProps>(
         style={{ ...tableGridStyles, ...style }}
         {...other}
       >
-        {!!onSort && !!sortDirection ? (
+        {isSortable ? (
           <button
-            onClick={onSort}
+            onClick={handleSort}
             className="TableHeader__sort-button"
             type="button"
           >

@@ -2,6 +2,7 @@
 title: Table
 description: A container for tabular data (information presented in a two-dimensional table comprised of rows and columns of cells containing data).
 source: https://github.com/dequelabs/cauldron/tree/develop/packages/react/src/components/Table/Table.tsx
+storybook: true
 ---
 
 import { useState } from 'react';
@@ -240,6 +241,10 @@ function SortableTableExample() {
             onSort={() => {
               setSort(['last_name', getNextSortDirection('last_name')]);
             }}
+            sortAnnouncements={{
+              ascending: 'Last Name, A to Z',
+              descending: 'Last Name, Z to A'
+            }}
           >
             Last Name
           </TableHeader>
@@ -248,6 +253,10 @@ function SortableTableExample() {
             sortDirection={getCurrentSortDirection('email')}
             onSort={() => {
               setSort(['email', getNextSortDirection('email')]);
+            }}
+            sortAnnouncements={{
+              ascending: 'Email, A to Z',
+              descending: 'Email, Z to A'
             }}
           >
             Email
@@ -273,6 +282,22 @@ function SortableTableExample() {
   which column is currently sorted by setting the sort direction for the active
   sorted column.
 </Note>
+
+Pass `sortAnnouncements` to every sortable header. Screen readers do not announce a change to `aria-sort` on the focused sort button, so without `sortAnnouncements` a screen reader user does not hear the new sort order. When the user activates a sort button, `Table` puts that header's text in a polite live region just after the table. The region sits outside the table so the text never becomes part of a cell's accessible name.
+
+A sortable header without `sortAnnouncements` logs a warning outside production. `sortAnnouncements` will be required for sortable headers in version 8. See [the removal issue](https://github.com/dequelabs/cauldron/issues/TODO-sort-announcements-required).
+
+#### Writing sort announcements
+
+Each announcement describes the new order in words that fit the column. Start with the column name, so the user knows which column changed.
+
+Do not say "ascending" or "descending". Screen readers already read the sort direction from `aria-sort`, so the user would hear it twice. A header logs a warning outside production when its announcements contain either word. The warning only checks English, so check translated text yourself.
+
+- Text column. Good: "Name, A to Z" and "Name, Z to A". Bad: "Sorted by name, ascending".
+- Date column. Good: "Last active, oldest first" and "Last active, newest first". Bad: "Last active, descending".
+- Number column. Good: "Issues, fewest first" and "Issues, most first". Bad: "Issues ascending".
+
+Check which way your sort function orders the data before you write the text. For example, a date column sorted ascending usually puts the oldest date first.
 
 ### With Row Headings
 
@@ -535,6 +560,12 @@ For more advanced usage, the width value does not need to be specified as part o
       description:
         'The directions of the sorting, including `ascending`, `descending`, and `none`. They match the values of `aria-sort`.',
       defaultValue: 'none'
+    },
+    {
+      name: 'sortAnnouncements',
+      type: '{ ascending: string, descending: string }',
+      description:
+        'Text a screen reader announces after the user activates the sort button. `ascending` is announced when the column becomes sorted ascending, and `descending` when it becomes sorted descending. Describe the order, such as "Name, A to Z", and do not say "ascending" or "descending". Required for sortable headers in version 8.'
     },
     {
       name: 'sortAscendingAnnouncement',

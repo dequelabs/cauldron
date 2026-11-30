@@ -1,5 +1,7 @@
-import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import React, { useState } from 'react';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Table, {
   TableBody,
@@ -7,8 +9,10 @@ import Table, {
   TableHead,
   TableHeader,
   TableRow,
-  TableFooter
+  TableFooter,
+  type TableHeaderSortAnnouncements
 } from './';
+import { SORT_ANNOUNCEMENTS_REQUIRED_ISSUE } from './TableHeader';
 import axe from '../../axe';
 
 const renderDefaultTable = (props: React.ComponentProps<typeof Table> = {}) => {
@@ -551,4 +555,313 @@ test('should render cell variant with sort functionality', () => {
     name: /Sortable Row Header/i
   });
   expect(sortButton).toBeInTheDocument();
+});
+
+describe('sort announcements', () => {
+  type SortDirection = 'ascending' | 'descending' | 'none';
+
+  const nameAnnouncements: TableHeaderSortAnnouncements = {
+    ascending: 'Name, A to Z',
+    descending: 'Name, Z to A'
+  };
+  const emailAnnouncements: TableHeaderSortAnnouncements = {
+    ascending: 'Email, A to Z',
+    descending: 'Email, Z to A'
+  };
+
+  const nextDirection = (direction: SortDirection): SortDirection =>
+    direction === 'ascending' ? 'descending' : 'ascending';
+
+  const SortableTable = ({
+    announcements = nameAnnouncements,
+    initialDirection = 'none'
+  }: {
+    announcements?: TableHeaderSortAnnouncements;
+    initialDirection?: SortDirection;
+  }) => {
+    const [sort, setSort] = useState<{
+      column: 'name' | 'email';
+      direction: SortDirection;
+    }>({ column: 'name', direction: initialDirection });
+    const directionFor = (column: 'name' | 'email') =>
+      sort.column === column ? sort.direction : 'none';
+    const sortBy = (column: 'name' | 'email') =>
+      setSort({ column, direction: nextDirection(directionFor(column)) });
+
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setSort({ column: 'name', direction: 'descending' })}
+        >
+          Reset sort
+        </button>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeader
+                scope="col"
+                sortDirection={directionFor('name')}
+                onSort={() => sortBy('name')}
+                sortAnnouncements={announcements}
+              >
+                Name
+              </TableHeader>
+              <TableHeader
+                scope="col"
+                sortDirection={directionFor('email')}
+                onSort={() => sortBy('email')}
+                sortAnnouncements={emailAnnouncements}
+              >
+                Email
+              </TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            <TableRow>
+              <TableCell>Ada</TableCell>
+              <TableCell>ada@example.com</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </>
+    );
+  };
+
+  let consoleWarn: jest.SpyInstance;
+
+  beforeEach(() => {
+    consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => null);
+  });
+
+  afterEach(() => {
+    consoleWarn.mockRestore();
+  });
+
+  test('should not render a status region when no header passes sortAnnouncements', () => {
+    render(
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeader sortDirection="none" onSort={() => null}>
+              Name
+            </TableHeader>
+          </TableRow>
+        </TableHead>
+      </Table>
+    );
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  test('should render an empty status region on first render', () => {
+    render(<SortableTable initialDirection="ascending" />);
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  test('should announce the ascending text when the sort button is activated', async () => {
+    render(<SortableTable />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Name, A to Z');
+  });
+
+  test('should announce the descending text when the sort button is activated again', async () => {
+    render(<SortableTable />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Name, Z to A');
+  });
+
+  test('should announce the text of the header that was activated', async () => {
+    render(<SortableTable />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Email' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Email, A to Z');
+  });
+
+  test('should clear the announcement when an activated header becomes unsorted', async () => {
+    const CyclingTable = () => {
+      const order: SortDirection[] = ['ascending', 'none'];
+      const [index, setIndex] = useState(1);
+      return (
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeader
+                sortDirection={order[index]}
+                onSort={() => setIndex((index + 1) % order.length)}
+                sortAnnouncements={nameAnnouncements}
+              >
+                Name
+              </TableHeader>
+            </TableRow>
+          </TableHead>
+        </Table>
+      );
+    };
+    render(<CyclingTable />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  test('should not announce a sort change that does not follow a sort button activation', async () => {
+    render(<SortableTable />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset sort' }));
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  test('should render the status region outside the table', () => {
+    render(<SortableTable />);
+
+    expect(
+      within(screen.getByRole('table')).queryByRole('status')
+    ).not.toBeInTheDocument();
+  });
+
+  test('should not add the announcement to the column header name', async () => {
+    render(<SortableTable />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+
+    expect(
+      screen.getByRole('columnheader', { name: 'Name' })
+    ).toBeInTheDocument();
+  });
+
+  test('should warn when a sortable header has no sortAnnouncements', () => {
+    render(
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeader sortDirection="none" onSort={() => null}>
+              Name
+            </TableHeader>
+          </TableRow>
+        </TableHead>
+      </Table>
+    );
+
+    expect(consoleWarn).toHaveBeenCalledWith(
+      '[TableHeader] The sortable header "Name" has no sortAnnouncements. ' +
+        'Without them, screen readers do not announce the new sort order when the user sorts the column. ' +
+        'sortAnnouncements will be required in version 8. ' +
+        `See ${SORT_ANNOUNCEMENTS_REQUIRED_ISSUE}`
+    );
+  });
+
+  test('should not warn when a sortable header has sortAnnouncements', () => {
+    render(<SortableTable />);
+
+    expect(consoleWarn).not.toHaveBeenCalled();
+  });
+
+  test('should not warn when a header is not sortable', () => {
+    render(
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeader>Name</TableHeader>
+          </TableRow>
+        </TableHead>
+      </Table>
+    );
+
+    expect(consoleWarn).not.toHaveBeenCalled();
+  });
+
+  test('should warn when sortAnnouncements say "ascending" in any letter case', () => {
+    render(
+      <SortableTable
+        announcements={{
+          ascending: 'Name, Ascending',
+          descending: 'Name, Z to A'
+        }}
+      />
+    );
+
+    expect(consoleWarn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '[TableHeader] The sortAnnouncements for header "Name" say "ascending" or "descending".'
+      )
+    );
+  });
+
+  test('should warn when sortAnnouncements say "descending"', () => {
+    render(
+      <SortableTable
+        announcements={{
+          ascending: 'Name, A to Z',
+          descending: 'Sorted by name, descending'
+        }}
+      />
+    );
+
+    expect(consoleWarn).toHaveBeenCalledWith(
+      expect.stringContaining('say "ascending" or "descending"')
+    );
+  });
+
+  test('should not warn in production', () => {
+    const nodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+
+    render(
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeader
+              sortDirection="none"
+              onSort={() => null}
+              sortAnnouncements={{
+                ascending: 'Name, ascending',
+                descending: 'Name, descending'
+              }}
+            >
+              Name
+            </TableHeader>
+            <TableHeader sortDirection="none" onSort={() => null}>
+              Email
+            </TableHeader>
+          </TableRow>
+        </TableHead>
+      </Table>
+    );
+    process.env.NODE_ENV = nodeEnv;
+
+    expect(consoleWarn).not.toHaveBeenCalled();
+  });
+
+  test('returns 0 axe violations with sortAnnouncements', async () => {
+    const { container } = render(<SortableTable />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+
+    const results = await axe(container);
+    expect(results).toHaveNoViolations();
+  });
+
+  test('should be required before releasing version 8', () => {
+    const { version } = JSON.parse(
+      readFileSync(resolve(__dirname, '../../../package.json'), 'utf8')
+    );
+    const major = Number(version.split('.')[0]);
+
+    if (major >= 8) {
+      throw new Error(
+        `Make sortAnnouncements required for sortable TableHeaders and remove the missing-announcements warning before releasing version ${major}. See ${SORT_ANNOUNCEMENTS_REQUIRED_ISSUE}`
+      );
+    }
+  });
 });

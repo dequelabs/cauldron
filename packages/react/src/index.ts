@@ -89,7 +89,8 @@ export {
   TableHead,
   TableHeader,
   TableRow,
-  TableFooter
+  TableFooter,
+  type TableHeaderSortAnnouncements
 } from './components/Table';
 export { default as Tabs, Tab, TabPanel } from './components/Tabs';
 export {

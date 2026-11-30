@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import classNames from 'classnames';
 import { TableProvider } from './TableContext';
+import Offscreen from '../Offscreen';
 
 export type Column = {
   align: ColumnAlignment;
@@ -97,26 +98,40 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
         } as React.CSSProperties)
       : {};
 
+    const [sortAnnouncement, setSortAnnouncement] = useState('');
+    const [sortAnnouncementsCount, setSortAnnouncementsCount] = useState(0);
+    const registerSortAnnouncements = useCallback(() => {
+      setSortAnnouncementsCount((count) => count + 1);
+      return () => setSortAnnouncementsCount((count) => count - 1);
+    }, []);
+
     return (
-      <table
-        ref={ref}
-        style={{
-          ...tableGridStyles,
-          ...style
-        }}
-        className={classNames('Table', className, {
-          'Table--border': variant === 'border',
-          TableGrid: isGridLayout
-        })}
-        {...other}
-      >
-        <TableProvider
-          layout={isGridLayout ? 'grid' : 'table'}
-          columns={columns}
+      <>
+        <table
+          ref={ref}
+          style={{
+            ...tableGridStyles,
+            ...style
+          }}
+          className={classNames('Table', className, {
+            'Table--border': variant === 'border',
+            TableGrid: isGridLayout
+          })}
+          {...other}
         >
-          {children}
-        </TableProvider>
-      </table>
+          <TableProvider
+            layout={isGridLayout ? 'grid' : 'table'}
+            columns={columns}
+            announceSort={setSortAnnouncement}
+            registerSortAnnouncements={registerSortAnnouncements}
+          >
+            {children}
+          </TableProvider>
+        </table>
+        {sortAnnouncementsCount > 0 && (
+          <Offscreen role="status">{sortAnnouncement}</Offscreen>
+        )}
+      </>
     );
   }
 );
