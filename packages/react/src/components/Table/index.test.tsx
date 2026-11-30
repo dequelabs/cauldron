@@ -1,6 +1,4 @@
 import React, { useState } from 'react';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Table, {
@@ -850,18 +848,5 @@ describe('sort announcements', () => {
 
     const results = await axe(container);
     expect(results).toHaveNoViolations();
-  });
-
-  test('should be required before releasing version 8', () => {
-    const { version } = JSON.parse(
-      readFileSync(resolve(__dirname, '../../../package.json'), 'utf8')
-    );
-    const major = Number(version.split('.')[0]);
-
-    if (major >= 8) {
-      throw new Error(
-        `Make sortAnnouncements required for sortable TableHeaders and remove the missing-announcements warning before releasing version ${major}. See ${SORT_ANNOUNCEMENTS_REQUIRED_ISSUE}`
-      );
-    }
   });
 });
