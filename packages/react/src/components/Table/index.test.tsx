@@ -762,6 +762,20 @@ describe('sort announcements', () => {
     ).not.toBeInTheDocument();
   });
 
+  test('should keep the table the last child of its container', () => {
+    render(<SortableTable />);
+
+    expect(screen.getByRole('table')).toBe(
+      screen.getByRole('table').parentElement?.lastElementChild
+    );
+  });
+
+  test('should render the status region in the document body', () => {
+    render(<SortableTable />);
+
+    expect(screen.getByRole('status').parentElement).toBe(document.body);
+  });
+
   test('should not add the announcement to the column header name', async () => {
     render(<SortableTable />);
 

@@ -283,7 +283,7 @@ function SortableTableExample() {
   sorted column.
 </Note>
 
-Pass `sortAnnouncements` to every sortable header. Some screen readers do not announce a change to `aria-sort` on the focused sort button, so without `sortAnnouncements` their users do not hear the new sort order. When the user activates a sort button, `Table` puts that header's text in a polite live region just after the table. The region sits outside the table so the text never becomes part of a cell's accessible name.
+Pass `sortAnnouncements` to every sortable header. Some screen readers do not announce a change to `aria-sort` on the focused sort button, so without `sortAnnouncements` their users do not hear the new sort order. When the user activates a sort button, `Table` puts that header's text in a polite live region at the end of the page body. The region sits outside the table so the text never becomes part of a cell's accessible name, and so it doesn't change the table's position among its siblings.
 
 A sortable header without `sortAnnouncements` logs a warning outside production. `sortAnnouncements` will be required for sortable headers in version 8. See [the removal issue](https://github.com/dequelabs/cauldron/issues/TODO-sort-announcements-required).
 
