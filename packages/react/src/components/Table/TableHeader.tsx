@@ -151,13 +151,12 @@ const TableHeader = forwardRef<HTMLTableHeaderCellElement, TableHeaderProps>(
         announceSort(sortAnnouncements.ascending);
       } else if (sortDirection === 'descending') {
         announceSort(sortAnnouncements.descending);
-      } else {
-        announceSort('');
       }
     }, [sortDirection]);
 
     const handleSort = () => {
       sortActivatedRef.current = true;
+      announceSort('');
       onSort?.();
     };
 

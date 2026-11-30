@@ -720,6 +720,40 @@ describe('sort announcements', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
+  test('should keep the announcement when a header whose sort was ignored becomes unsorted', async () => {
+    const IgnoredSortTable = () => {
+      const [nameDirection, setNameDirection] = useState<SortDirection>('none');
+      return (
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeader
+                sortDirection={nameDirection}
+                onSort={() => setNameDirection('ascending')}
+                sortAnnouncements={nameAnnouncements}
+              >
+                Name
+              </TableHeader>
+              <TableHeader
+                sortDirection={nameDirection === 'none' ? 'ascending' : 'none'}
+                onSort={() => null}
+                sortAnnouncements={emailAnnouncements}
+              >
+                Email
+              </TableHeader>
+            </TableRow>
+          </TableHead>
+        </Table>
+      );
+    };
+    render(<IgnoredSortTable />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Email' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Name, A to Z');
+  });
+
   test('should render the status region outside the table', () => {
     render(<SortableTable />);
 
