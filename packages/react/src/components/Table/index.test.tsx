@@ -753,7 +753,7 @@ describe('sort announcements', () => {
 
     expect(consoleWarn).toHaveBeenCalledWith(
       '[TableHeader] The sortable header "Name" has no sortAnnouncements. ' +
-        'Without them, screen readers do not announce the new sort order when the user sorts the column. ' +
+        'Without them, some screen readers do not announce the new sort order when the user sorts the column. ' +
         'sortAnnouncements will be required in version 8. ' +
         `See ${SORT_ANNOUNCEMENTS_REQUIRED_ISSUE}`
     );

@@ -20,8 +20,10 @@ const SORT_ANNOUNCEMENT_TEXT_DOCS =
  * header's button. Describe the new order in words that fit the column,
  * and start with the column name so the user knows which column changed.
  *
- * Do not say "ascending" or "descending". Screen readers already read the
- * direction from `aria-sort`, so the word would be announced twice.
+ * Do not say "ascending" or "descending". Some screen readers read the
+ * direction from `aria-sort` when the user activates the sort button, and
+ * some do not. Words such as "A to Z" or "newest first" tell every user
+ * what the sort does, whichever screen reader they use.
  *
  * @example
  * // A text column
@@ -114,7 +116,7 @@ const TableHeader = forwardRef<HTMLTableHeaderCellElement, TableHeaderProps>(
       if (!isSortable || hasSortAnnouncements) return;
       console.warn(
         `[TableHeader] The sortable header${headerName} has no sortAnnouncements. ` +
-          'Without them, screen readers do not announce the new sort order when the user sorts the column. ' +
+          'Without them, some screen readers do not announce the new sort order when the user sorts the column. ' +
           'sortAnnouncements will be required in version 8. ' +
           `See ${SORT_ANNOUNCEMENTS_REQUIRED_ISSUE}`
       );
@@ -130,8 +132,7 @@ const TableHeader = forwardRef<HTMLTableHeaderCellElement, TableHeaderProps>(
       ) {
         console.warn(
           `[TableHeader] The sortAnnouncements for header${headerName} say "ascending" or "descending". ` +
-            'Screen readers already read the sort direction from aria-sort, so users hear it twice. ' +
-            'Describe the order instead, such as "Name, A to Z". ' +
+            'Describe the order instead, such as "Name, A to Z", which tells users more than "ascending". ' +
             `See ${SORT_ANNOUNCEMENT_TEXT_DOCS}`
         );
       }

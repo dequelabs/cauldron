@@ -283,7 +283,7 @@ function SortableTableExample() {
   sorted column.
 </Note>
 
-Pass `sortAnnouncements` to every sortable header. Screen readers do not announce a change to `aria-sort` on the focused sort button, so without `sortAnnouncements` a screen reader user does not hear the new sort order. When the user activates a sort button, `Table` puts that header's text in a polite live region just after the table. The region sits outside the table so the text never becomes part of a cell's accessible name.
+Pass `sortAnnouncements` to every sortable header. Some screen readers do not announce a change to `aria-sort` on the focused sort button, so without `sortAnnouncements` their users do not hear the new sort order. When the user activates a sort button, `Table` puts that header's text in a polite live region just after the table. The region sits outside the table so the text never becomes part of a cell's accessible name.
 
 A sortable header without `sortAnnouncements` logs a warning outside production. `sortAnnouncements` will be required for sortable headers in version 8. See [the removal issue](https://github.com/dequelabs/cauldron/issues/TODO-sort-announcements-required).
 
@@ -291,7 +291,7 @@ A sortable header without `sortAnnouncements` logs a warning outside production.
 
 Each announcement describes the new order in words that fit the column. Start with the column name, so the user knows which column changed.
 
-Do not say "ascending" or "descending". Screen readers already read the sort direction from `aria-sort`, so the user would hear it twice. A header logs a warning outside production when its announcements contain either word. The warning only checks English, so check translated text yourself.
+Do not say "ascending" or "descending". Some screen readers read the direction from `aria-sort` when the user activates the sort button, and some do not. Words such as "A to Z" or "newest first" tell every user what the sort does, whichever screen reader they use. A header logs a warning outside production when its announcements contain either word. The warning only checks English, so check translated text yourself.
 
 - Text column. Good: "Name, A to Z" and "Name, Z to A". Bad: "Sorted by name, ascending".
 - Date column. Good: "Last active, oldest first" and "Last active, newest first". Bad: "Last active, descending".
