@@ -1,5 +1,5 @@
 import type { ColumnAlignment } from './Table';
-import React, { forwardRef, useEffect, useRef } from 'react';
+import React, { forwardRef, useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import Icon from '../Icon';
 import { useTable } from './TableContext';
@@ -44,7 +44,13 @@ interface TableHeaderProps extends Omit<
   'align'
 > {
   sortDirection?: SortDirection;
-  onSort?: () => void;
+  /**
+   * Called when the user activates the sort button. If sorting waits on a
+   * request, return a promise that settles after the new `sortDirection` is
+   * set. When the promise rejects, or resolves without a new
+   * `sortDirection`, a later change to `sortDirection` is not announced.
+   */
+  onSort?: (() => void) | (() => Promise<unknown>);
   /**
    * Text announced to screen readers after the user activates this header's
    * sort button. Recommended for every sortable header, and required in
@@ -98,6 +104,8 @@ const TableHeader = forwardRef<HTMLTableHeaderCellElement, TableHeaderProps>(
       !!sortAnnouncements?.ascending && !!sortAnnouncements?.descending;
     const headerName = typeof children === 'string' ? ` "${children}"` : '';
     const sortActivatedRef = useRef(false);
+    const sortActivationIdRef = useRef(0);
+    const [settledSortActivationId, setSettledSortActivationId] = useState(0);
 
     useEffect(() => {
       if (process.env.NODE_ENV === 'production') return;
@@ -153,10 +161,24 @@ const TableHeader = forwardRef<HTMLTableHeaderCellElement, TableHeaderProps>(
       }
     }, [sortDirection]);
 
+    useEffect(() => {
+      if (settledSortActivationId !== sortActivationIdRef.current) return;
+      sortActivatedRef.current = false;
+    }, [settledSortActivationId]);
+
     const handleSort = () => {
       sortActivatedRef.current = true;
+      const activationId = ++sortActivationIdRef.current;
       announceSort('');
-      onSort?.();
+      const result = onSort?.();
+      if (!(result instanceof Promise)) return;
+      result.then(
+        () => setSettledSortActivationId(activationId),
+        () => {
+          if (activationId !== sortActivationIdRef.current) return;
+          sortActivatedRef.current = false;
+        }
+      );
     };
 
     return (

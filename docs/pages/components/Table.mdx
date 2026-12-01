@@ -286,6 +286,8 @@ function SortableTableExample() {
 Pass `sortAnnouncements` to every sortable header. Some screen readers do not announce a change to `aria-sort` on the focused sort button, so without `sortAnnouncements` their users do not hear the new sort order. When the user activates a sort button, `Table` puts the matching `sortAnnouncements` text in a polite live region just after the table. The region sits outside the table so the text never becomes part of a cell's accessible name.
 A sortable header without `sortAnnouncements` logs a warning outside production. `sortAnnouncements` will be required for sortable headers in version 8. See [the removal issue](https://github.com/dequelabs/cauldron/issues/TODO-sort-announcements-required).
 
+If sorting waits on a request, return a promise from `onSort` that settles after the new `sortDirection` is set. When the promise rejects, or resolves without a new `sortDirection`, a later change to `sortDirection` is not announced. Without a promise, the next change to `sortDirection` after a click is announced, even if it comes much later.
+
 #### Writing sort announcements
 
 Each announcement describes the new order in words that fit the column. Start with the column name, so the user knows which column changed.
@@ -584,7 +586,7 @@ For more advanced usage, the width value does not need to be specified as part o
       name: 'onSort',
       type: 'function',
       description:
-        'The function that the implementer passes in to control the change of sort direction.',
+        'The function that the implementer passes in to control the change of sort direction. If sorting waits on a request, return a promise that settles after the new `sortDirection` is set.',
       defaultValue: 'sorted ascending'
     },
     {

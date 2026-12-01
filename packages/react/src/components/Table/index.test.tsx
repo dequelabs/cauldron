@@ -825,6 +825,163 @@ describe('sort announcements', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Name, A to Z');
   });
 
+  describe('when onSort returns a promise', () => {
+    type SortRequest = {
+      promise: Promise<void>;
+      resolve: () => void;
+      reject: () => void;
+    };
+
+    const createSortRequest = (): SortRequest => {
+      const request = {} as SortRequest;
+      request.promise = new Promise<void>((resolve, reject) => {
+        request.resolve = resolve;
+        request.reject = () => reject(new Error('Sort failed'));
+      });
+      return request;
+    };
+
+    const RequestSortTable = ({ requests }: { requests: SortRequest[] }) => {
+      const [direction, setDirection] = useState<SortDirection>('none');
+      const [clickCount, setClickCount] = useState(0);
+      return (
+        <>
+          <button type="button" onClick={() => setDirection('ascending')}>
+            Apply sort
+          </button>
+          <button type="button" onClick={() => setDirection('descending')}>
+            Change sort in code
+          </button>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader
+                  sortDirection={direction}
+                  onSort={() => {
+                    setClickCount(clickCount + 1);
+                    return requests[clickCount].promise;
+                  }}
+                  sortAnnouncements={nameAnnouncements}
+                >
+                  Name
+                </TableHeader>
+              </TableRow>
+            </TableHead>
+          </Table>
+        </>
+      );
+    };
+
+    const settle = (action: () => void) =>
+      act(async () => {
+        action();
+      });
+
+    test('should not announce a change in code after the promise rejects', async () => {
+      const request = createSortRequest();
+      render(<RequestSortTable requests={[request]} />);
+      await user.click(screen.getByRole('button', { name: 'Name' }));
+      await settle(request.reject);
+
+      await clickSortButton('Change sort in code');
+
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    });
+
+    test('should not announce a change in code after the promise resolves without a new sort direction', async () => {
+      const request = createSortRequest();
+      render(<RequestSortTable requests={[request]} />);
+      await user.click(screen.getByRole('button', { name: 'Name' }));
+      await settle(request.resolve);
+
+      await clickSortButton('Change sort in code');
+
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    });
+
+    test('should announce a sort direction set before the promise resolves', async () => {
+      const request = createSortRequest();
+      render(<RequestSortTable requests={[request]} />);
+      await user.click(screen.getByRole('button', { name: 'Name' }));
+
+      await clickSortButton('Apply sort');
+
+      expect(screen.getByRole('status')).toHaveTextContent('Name, A to Z');
+    });
+
+    test('should announce a sort direction set as the promise resolves', async () => {
+      const request = createSortRequest();
+      render(<RequestSortTable requests={[request]} />);
+      await user.click(screen.getByRole('button', { name: 'Name' }));
+
+      await settle(() => {
+        screen.getByRole('button', { name: 'Apply sort' }).click();
+        request.resolve();
+      });
+      waitForAnnouncementDelay();
+
+      expect(screen.getByRole('status')).toHaveTextContent('Name, A to Z');
+    });
+
+    test('should ignore a resolved promise from an earlier activation', async () => {
+      const firstRequest = createSortRequest();
+      const secondRequest = createSortRequest();
+      render(<RequestSortTable requests={[firstRequest, secondRequest]} />);
+      await user.click(screen.getByRole('button', { name: 'Name' }));
+      await user.click(screen.getByRole('button', { name: 'Name' }));
+      await settle(firstRequest.resolve);
+
+      await clickSortButton('Apply sort');
+
+      expect(screen.getByRole('status')).toHaveTextContent('Name, A to Z');
+    });
+
+    test('should ignore a rejected promise from an earlier activation', async () => {
+      const firstRequest = createSortRequest();
+      const secondRequest = createSortRequest();
+      render(<RequestSortTable requests={[firstRequest, secondRequest]} />);
+      await user.click(screen.getByRole('button', { name: 'Name' }));
+      await user.click(screen.getByRole('button', { name: 'Name' }));
+      await settle(firstRequest.reject);
+
+      await clickSortButton('Apply sort');
+
+      expect(screen.getByRole('status')).toHaveTextContent('Name, A to Z');
+    });
+  });
+
+  test('should announce a change in code after an ignored activation when onSort returns nothing', async () => {
+    const IgnoredSortTable = () => {
+      const [direction, setDirection] = useState<SortDirection>('none');
+      return (
+        <>
+          <button type="button" onClick={() => setDirection('descending')}>
+            Change sort in code
+          </button>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader
+                  sortDirection={direction}
+                  onSort={() => undefined}
+                  sortAnnouncements={nameAnnouncements}
+                >
+                  Name
+                </TableHeader>
+              </TableRow>
+            </TableHead>
+          </Table>
+        </>
+      );
+    };
+    render(<IgnoredSortTable />);
+    await user.click(screen.getByRole('button', { name: 'Name' }));
+
+    await clickSortButton('Change sort in code');
+
+    expect(screen.getByRole('status')).toHaveTextContent('Name, Z to A');
+  });
+
   test('should render the status region outside the table', () => {
     render(<SortableTable />);
 
