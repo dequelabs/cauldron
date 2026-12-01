@@ -9,9 +9,6 @@ import useSharedRef from '../../utils/useSharedRef';
 // these match aria-sort's values
 type SortDirection = 'ascending' | 'descending' | 'none';
 
-export const SORT_ANNOUNCEMENTS_REQUIRED_ISSUE =
-  'https://github.com/dequelabs/cauldron/issues/TODO-sort-announcements-required';
-
 const SORT_ANNOUNCEMENT_TEXT_DOCS =
   'https://cauldron.dequelabs.com/components/Table#writing-sort-announcements';
 
@@ -83,8 +80,13 @@ const TableHeader = forwardRef<HTMLTableHeaderCellElement, TableHeaderProps>(
     ref
   ) => {
     const tableHeaderRef = useSharedRef<HTMLTableHeaderCellElement>(ref);
-    const { layout, columns, announceSort, registerSortAnnouncements } =
-      useTable();
+    const {
+      layout,
+      columns,
+      announceSort,
+      registerSortAnnouncements,
+      reportMissingSortAnnouncements
+    } = useTable();
     const tableGridStyles = useTableGridStyles({
       elementRef: tableHeaderRef,
       align,
@@ -114,11 +116,8 @@ const TableHeader = forwardRef<HTMLTableHeaderCellElement, TableHeaderProps>(
     useEffect(() => {
       if (process.env.NODE_ENV === 'production') return;
       if (!isSortable || hasSortAnnouncements) return;
-      console.warn(
-        `[TableHeader] The sortable header${headerName} has no sortAnnouncements. ` +
-          'Without them, some screen readers do not announce the new sort order when the user sorts the column. ' +
-          'sortAnnouncements will be required in version 8. ' +
-          `See ${SORT_ANNOUNCEMENTS_REQUIRED_ISSUE}`
+      reportMissingSortAnnouncements(
+        typeof children === 'string' ? children : null
       );
     }, []);
 

@@ -12,6 +12,7 @@ type TableContext = {
   columns: Array<Column>;
   announceSort: (announcement: string) => void;
   registerSortAnnouncements: () => () => void;
+  reportMissingSortAnnouncements: (headerName: string | null) => void;
 };
 
 type TableProvider = {
@@ -20,13 +21,15 @@ type TableProvider = {
   columns: Array<Column>;
   announceSort: (announcement: string) => void;
   registerSortAnnouncements: () => () => void;
+  reportMissingSortAnnouncements: (headerName: string | null) => void;
 };
 
 const TableContext = createContext<TableContext>({
   layout: 'table',
   columns: [],
   announceSort: () => undefined,
-  registerSortAnnouncements: () => () => undefined
+  registerSortAnnouncements: () => () => undefined,
+  reportMissingSortAnnouncements: () => undefined
 });
 
 function TableProvider({
@@ -34,7 +37,8 @@ function TableProvider({
   layout,
   columns,
   announceSort,
-  registerSortAnnouncements
+  registerSortAnnouncements,
+  reportMissingSortAnnouncements
 }: TableProvider): React.JSX.Element {
   const { Provider } = TableContext as React.Context<TableContext>;
   const contextValue: TableContext = useMemo(
@@ -42,9 +46,16 @@ function TableProvider({
       layout,
       columns,
       announceSort,
-      registerSortAnnouncements
+      registerSortAnnouncements,
+      reportMissingSortAnnouncements
     }),
-    [layout, columns, announceSort, registerSortAnnouncements]
+    [
+      layout,
+      columns,
+      announceSort,
+      registerSortAnnouncements,
+      reportMissingSortAnnouncements
+    ]
   );
 
   return <Provider value={contextValue}>{children}</Provider>;

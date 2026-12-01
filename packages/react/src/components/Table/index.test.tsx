@@ -10,8 +10,10 @@ import Table, {
   TableFooter,
   type TableHeaderSortAnnouncements
 } from './';
-import { SORT_ANNOUNCEMENTS_REQUIRED_ISSUE } from './TableHeader';
-import { SORT_ANNOUNCEMENT_DELAY } from './Table';
+import {
+  SORT_ANNOUNCEMENT_DELAY,
+  SORT_ANNOUNCEMENTS_REQUIRED_ISSUE
+} from './Table';
 import Dialog from '../Dialog';
 import axe from '../../axe';
 
@@ -871,25 +873,121 @@ describe('sort announcements', () => {
     ).toBeInTheDocument();
   });
 
-  test('should warn when a sortable header has no sortAnnouncements', () => {
-    render(
+  describe('missing sortAnnouncements warning', () => {
+    const UnlabeledTable = ({ headers }: { headers: React.ReactNode[] }) => (
       <Table>
         <TableHead>
           <TableRow>
-            <TableHeader sortDirection="none" onSort={() => null}>
-              Name
-            </TableHeader>
+            {headers.map((header, index) => (
+              <TableHeader key={index} sortDirection="none" onSort={() => null}>
+                {header}
+              </TableHeader>
+            ))}
           </TableRow>
         </TableHead>
       </Table>
     );
 
-    expect(consoleWarn).toHaveBeenCalledWith(
-      '[TableHeader] The sortable header "Name" has no sortAnnouncements. ' +
-        'Without them, some screen readers do not announce the new sort order when the user sorts the column. ' +
-        'sortAnnouncements will be required in version 8. ' +
-        `See ${SORT_ANNOUNCEMENTS_REQUIRED_ISSUE}`
-    );
+    const missingAnnouncementsWarning = (headers: string) =>
+      `[TableHeader] These sortable headers have no sortAnnouncements: ${headers}. ` +
+      'Without them, some screen readers do not announce the new sort order when the user sorts the column. ' +
+      'sortAnnouncements will be required in version 8. ' +
+      `See ${SORT_ANNOUNCEMENTS_REQUIRED_ISSUE}`;
+
+    test('should warn when a sortable header has no sortAnnouncements', () => {
+      render(<UnlabeledTable headers={['Name']} />);
+
+      expect(consoleWarn).toHaveBeenCalledWith(
+        missingAnnouncementsWarning('"Name"')
+      );
+    });
+
+    test('should name every header without sortAnnouncements in one warning', () => {
+      render(<UnlabeledTable headers={['Name', 'Email']} />);
+
+      expect(consoleWarn).toHaveBeenCalledTimes(1);
+      expect(consoleWarn).toHaveBeenCalledWith(
+        missingAnnouncementsWarning('"Name", "Email"')
+      );
+    });
+
+    test('should warn once in StrictMode', () => {
+      render(
+        <React.StrictMode>
+          <UnlabeledTable headers={['Name', <span key="email">Email</span>]} />
+        </React.StrictMode>
+      );
+
+      expect(consoleWarn).toHaveBeenCalledTimes(1);
+    });
+
+    test('should count each header without text content once in StrictMode', () => {
+      render(
+        <React.StrictMode>
+          <UnlabeledTable headers={['Name', <span key="email">Email</span>]} />
+        </React.StrictMode>
+      );
+
+      expect(consoleWarn).toHaveBeenCalledWith(
+        missingAnnouncementsWarning('"Name", 1 header without text content')
+      );
+    });
+
+    test('should not warn again when the table renders again', () => {
+      const { rerender } = render(<UnlabeledTable headers={['Name']} />);
+
+      rerender(<UnlabeledTable headers={['Name']} />);
+
+      expect(consoleWarn).toHaveBeenCalledTimes(1);
+    });
+
+    test('should warn separately for each table', () => {
+      render(
+        <>
+          <UnlabeledTable headers={['Name']} />
+          <UnlabeledTable headers={['Email']} />
+        </>
+      );
+
+      expect(consoleWarn).toHaveBeenCalledTimes(2);
+    });
+
+    test('should name only its own headers in each table’s warning', () => {
+      render(
+        <>
+          <UnlabeledTable headers={['Name']} />
+          <UnlabeledTable headers={['Email']} />
+        </>
+      );
+
+      expect(consoleWarn).toHaveBeenLastCalledWith(
+        missingAnnouncementsWarning('"Email"')
+      );
+    });
+
+    test('should count headers without text content', () => {
+      render(
+        <UnlabeledTable
+          headers={[
+            'Name',
+            <span key="email">Email</span>,
+            <b key="role">Role</b>
+          ]}
+        />
+      );
+
+      expect(consoleWarn).toHaveBeenCalledWith(
+        missingAnnouncementsWarning('"Name", 2 headers without text content')
+      );
+    });
+
+    test('should count one header without text content as a single header', () => {
+      render(<UnlabeledTable headers={[<span key="name">Name</span>]} />);
+
+      expect(consoleWarn).toHaveBeenCalledWith(
+        missingAnnouncementsWarning('1 header without text content')
+      );
+    });
   });
 
   test('should not warn when a sortable header has sortAnnouncements', () => {
