@@ -65,7 +65,8 @@
   border-start-end-radius: var(--panel-inner-border-radius);
 }
 
-.Panel--no-padding > :last-child {
+.Panel--no-padding > :last-child:not(.Table__sort-status),
+.Panel--no-padding > .Table:has(+ .Table__sort-status:last-child) {
   --content-end-corner-radius: var(--panel-inner-border-radius);
   border-end-start-radius: var(--panel-inner-border-radius);
   border-end-end-radius: var(--panel-inner-border-radius);

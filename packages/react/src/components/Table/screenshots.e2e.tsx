@@ -273,6 +273,69 @@ test('should have screenshot for Table flush as a direct child', async ({
   await expect(component).toHaveScreenshot('dark--table-flush-direct-child');
 });
 
+const flushSortableTable = (
+  <Table>
+    <TableHead>
+      <TableRow>
+        <TableHeader
+          scope="col"
+          sortDirection="none"
+          onSort={() => null}
+          sortAnnouncements={{
+            ascending: 'Name, A to Z',
+            descending: 'Name, Z to A'
+          }}
+        >
+          Name
+        </TableHeader>
+        <TableHeader scope="col">Role</TableHeader>
+      </TableRow>
+    </TableHead>
+    <TableBody>
+      <TableRow>
+        <TableCell>Ada Lovelace</TableCell>
+        <TableCell>Engineer</TableCell>
+      </TableRow>
+      <TableRow>
+        <TableCell>Alan Turing</TableCell>
+        <TableCell>Mathematician</TableCell>
+      </TableRow>
+    </TableBody>
+  </Table>
+);
+
+test('should have screenshot for Table flush in a container, followed by its sort status region', async ({
+  mount,
+  page
+}) => {
+  const component = await mount(
+    <Panel padding={false}>
+      <PanelContent padding={false}>{flushSortableTable}</PanelContent>
+    </Panel>
+  );
+
+  await expect(component).toHaveScreenshot('table-flush-sort-status');
+  await setTheme(page, 'dark');
+  await expect(component).toHaveScreenshot('dark--table-flush-sort-status');
+});
+
+test('should have screenshot for Table flush as a direct child, followed by its sort status region', async ({
+  mount,
+  page
+}) => {
+  const component = await mount(
+    <Panel padding={false}>{flushSortableTable}</Panel>
+  );
+
+  await expect(component).toHaveScreenshot(
+    'table-flush-direct-child-sort-status'
+  );
+  await setTheme(page, 'dark');
+  await expect(component).toHaveScreenshot(
+    'dark--table-flush-direct-child-sort-status'
+  );
+});
+
 test('should have screenshot for Table inset in a container', async ({
   mount,
   page
