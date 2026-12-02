@@ -12,7 +12,7 @@ set -euo pipefail
 package_dir="$1"
 dist_tag="$2"
 npmjs_registry="${NPMJS_REGISTRY:-https://registry.npmjs.org/}"
-agora_registry="${AGORA_REGISTRY:-https://agora.dequecloud.com/artifactory/api/npm/dequelabs/}"
+agora_registry="${AGORA_REGISTRY:-https://agora.dequecloud.com/artifactory/api/npm/walnut/}"
 : "${AGORA_TOKEN:?AGORA_TOKEN must be set}"
 
 cd "$package_dir"
@@ -29,9 +29,9 @@ tarball="$(pnpm pack --pack-destination "$work_dir" --json | jq -r .filename)"
 agora_npmrc="$work_dir/agora.npmrc"
 printf '//%s:_authToken=%s\n' "${agora_registry#*://}" "$AGORA_TOKEN" > "$agora_npmrc"
 
-# npm view exits 0 with no output when the package exists but the version
-# doesn't, and E404 when the package doesn't exist at all. Anything else (auth,
-# network) is a real failure and must not be mistaken for "not published".
+# npm view exits E404 when the package or the version doesn't exist. Anything
+# else (auth, network) is a real failure and must not be mistaken for "not
+# published".
 is_published() {
   local out
   if out="$(npm view "$name@$version" version "$@" 2>&1)"; then
