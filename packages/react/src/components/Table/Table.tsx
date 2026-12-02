@@ -12,7 +12,7 @@ import Offscreen from '../Offscreen';
 export const SORT_ANNOUNCEMENT_DELAY = 150;
 
 export const SORT_ANNOUNCEMENTS_REQUIRED_ISSUE =
-  'https://github.com/dequelabs/cauldron/issues/TODO-sort-announcements-required';
+  'https://github.com/dequelabs/cauldron/issues/2616';
 
 export type Column = {
   align: ColumnAlignment;
