@@ -174,9 +174,11 @@ const TableHeader = forwardRef<HTMLTableHeaderCellElement, TableHeaderProps>(
       if (!(result instanceof Promise)) return;
       result.then(
         () => setSettledSortActivationId(activationId),
-        () => {
-          if (activationId !== sortActivationIdRef.current) return;
-          sortActivatedRef.current = false;
+        (error: unknown) => {
+          if (activationId === sortActivationIdRef.current) {
+            sortActivatedRef.current = false;
+          }
+          throw error;
         }
       );
     };

@@ -830,14 +830,25 @@ describe('sort announcements', () => {
       promise: Promise<void>;
       resolve: () => void;
       reject: () => void;
+      handlerResults: Promise<unknown>[];
     };
 
     const createSortRequest = (): SortRequest => {
       const request = {} as SortRequest;
+      request.handlerResults = [];
       request.promise = new Promise<void>((resolve, reject) => {
         request.resolve = resolve;
         request.reject = () => reject(new Error('Sort failed'));
       });
+      const then = request.promise.then.bind(request.promise);
+      jest
+        .spyOn(request.promise, 'then')
+        .mockImplementation((onFulfilled, onRejected) => {
+          const result = then(onFulfilled, onRejected);
+          result.catch(() => undefined);
+          request.handlerResults.push(result);
+          return result;
+        });
       return request;
     };
 
@@ -876,6 +887,16 @@ describe('sort announcements', () => {
       act(async () => {
         action();
       });
+
+    test('should pass the rejection on to the promise its handlers return', async () => {
+      const request = createSortRequest();
+      render(<RequestSortTable requests={[request]} />);
+      await user.click(screen.getByRole('button', { name: 'Name' }));
+
+      await settle(request.reject);
+
+      await expect(request.handlerResults[0]).rejects.toThrow('Sort failed');
+    });
 
     test('should not announce a change in code after the promise rejects', async () => {
       const request = createSortRequest();
