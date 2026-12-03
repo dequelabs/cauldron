@@ -603,14 +603,14 @@ const Combobox = forwardRef<
       [isControlled, multiselect, selectedValues, onSelectionChange]
     );
 
-    const handleActiveChange = useCallback((option: ListboxOption) => {
+    const handleActiveChange = (option: ListboxOption) => {
       // istanbul ignore else
       if (option.element) {
         setActiveDescendant(option);
       }
 
       onActiveChange?.(option);
-    }, []);
+    };
 
     const NoMatchingOptions = useMemo(
       () =>
