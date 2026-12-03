@@ -180,8 +180,8 @@ const Combobox = forwardRef<
     const [open, setOpen] = useState(false);
     const [activeDescendant, setActiveDescendant] =
       useState<ListboxOption | null>(null);
-    const [highlightedOption, setHighlightedOption] =
-      useState<ListboxOption | null>(null);
+    const [highlightedElement, setHighlightedElement] =
+      useState<HTMLElement | null>(null);
     const [id] = propId ? [propId] : useId(1, 'combobox');
     const comboboxRef = useSharedRef<HTMLDivElement>(ref);
     const inputRef = useSharedRef<HTMLInputElement>(propInputRef);
@@ -282,7 +282,6 @@ const Combobox = forwardRef<
       }
     }, [selectedValues, matchingOptions]);
 
-    const highlightedElement = highlightedOption?.element;
     useLayoutEffect(() => {
       if (open && highlightedElement?.isConnected) {
         highlightedElement.scrollIntoView?.({
@@ -620,7 +619,7 @@ const Combobox = forwardRef<
       // istanbul ignore else
       if (option.element) {
         setActiveDescendant(option);
-        setHighlightedOption(option);
+        setHighlightedElement(option.element);
       }
 
       onActiveChange?.(option);
