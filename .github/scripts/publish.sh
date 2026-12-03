@@ -6,6 +6,11 @@
 # public npm and Agora. Consumer lockfiles pin the npmjs integrity hash, so
 # both registries must receive the exact same bytes. A registry that already
 # has the version is skipped, so re-running after a partial failure is safe.
+#
+# When npm already has the version but Agora doesn't, a rebuild can't be
+# published to Agora because its tarball bytes differ from npm's. Instead,
+# npm's tarball is published to Agora, but only if its files match this
+# build. That keeps a tampered npm tarball out of Agora.
 
 set -euo pipefail
 
@@ -44,14 +49,36 @@ is_published() {
   fi
 }
 
+agora_tarball="$tarball"
+
 if is_published --registry "$npmjs_registry"; then
   echo "$name@$version is already on $npmjs_registry, skipping"
+  npm_already_published=true
 else
   pnpm publish "$tarball" --registry "$npmjs_registry" --tag "$dist_tag" --access public --no-git-checks
+  npm_already_published=false
 fi
+
+# Fetch npm's tarball and fail unless its files match the local build.
+use_verified_npm_tarball() {
+  local npm_dir="$work_dir/npmjs"
+  mkdir -p "$npm_dir" "$work_dir/local-files" "$work_dir/npmjs-files"
+  local npm_tarball
+  npm_tarball="$npm_dir/$(npm pack "$name@$version" --registry "$npmjs_registry" --pack-destination "$npm_dir" --json | jq -r '.[0].filename')"
+  tar -xzf "$tarball" -C "$work_dir/local-files"
+  tar -xzf "$npm_tarball" -C "$work_dir/npmjs-files"
+  if ! diff -r "$work_dir/local-files" "$work_dir/npmjs-files"; then
+    echo "$name@$version on $npmjs_registry does not match this build, not publishing it to $agora_registry" >&2
+    exit 1
+  fi
+  agora_tarball="$npm_tarball"
+}
 
 if is_published --registry "$agora_registry" --userconfig "$agora_npmrc"; then
   echo "$name@$version is already on $agora_registry, skipping"
 else
-  npm publish "$tarball" --registry "$agora_registry" --userconfig "$agora_npmrc" --tag "$dist_tag"
+  if [[ "$npm_already_published" == true ]]; then
+    use_verified_npm_tarball
+  fi
+  npm publish "$agora_tarball" --registry "$agora_registry" --userconfig "$agora_npmrc" --tag "$dist_tag"
 fi
