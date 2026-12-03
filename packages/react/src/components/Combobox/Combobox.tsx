@@ -180,6 +180,8 @@ const Combobox = forwardRef<
     const [open, setOpen] = useState(false);
     const [activeDescendant, setActiveDescendant] =
       useState<ListboxOption | null>(null);
+    const [highlightedOption, setHighlightedOption] =
+      useState<ListboxOption | null>(null);
     const [id] = propId ? [propId] : useId(1, 'combobox');
     const comboboxRef = useSharedRef<HTMLDivElement>(ref);
     const inputRef = useSharedRef<HTMLInputElement>(propInputRef);
@@ -280,12 +282,15 @@ const Combobox = forwardRef<
       }
     }, [selectedValues, matchingOptions]);
 
-    const activeElement = activeDescendant?.element;
+    const highlightedElement = highlightedOption?.element;
     useLayoutEffect(() => {
-      if (open && activeElement) {
-        activeElement.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      if (open && highlightedElement?.isConnected) {
+        highlightedElement.scrollIntoView?.({
+          block: 'nearest',
+          inline: 'nearest'
+        });
       }
-    }, [open, activeElement]);
+    }, [open, highlightedElement]);
 
     const handleFocus = useCallback(
       (event: React.FocusEvent<HTMLInputElement>) => {
@@ -615,6 +620,7 @@ const Combobox = forwardRef<
       // istanbul ignore else
       if (option.element) {
         setActiveDescendant(option);
+        setHighlightedOption(option);
       }
 
       onActiveChange?.(option);

@@ -2196,4 +2196,57 @@ describe('scrolling the active option into view', () => {
     assertOptionIsActive(2);
     expect(scrolledOptions()).toEqual(['Cantaloupe']);
   });
+
+  // jsdom does not deliver the keydown events that Combobox forwards with
+  // dispatchEvent, so these tests press keys on the listbox directly
+  const pressListboxKey = (key: string) =>
+    fireEvent.keyDown(screen.getByRole('listbox'), { key });
+
+  test('should keep the highlighted option in view when deselecting in a multiselect', () => {
+    render(
+      <Combobox label="label" multiselect>
+        <ComboboxOption>Apple</ComboboxOption>
+        <ComboboxOption>Banana</ComboboxOption>
+        <ComboboxOption>Cantaloupe</ComboboxOption>
+      </Combobox>
+    );
+    fireEvent.focus(screen.getByRole('combobox'));
+    pressListboxKey('ArrowDown');
+    pressListboxKey('Enter');
+    pressListboxKey('End');
+    pressListboxKey('Enter');
+    pressListboxKey('Home');
+    scrollIntoView.mockClear();
+
+    pressListboxKey('Enter');
+
+    expect(scrolledOptions()).toEqual([]);
+  });
+
+  test('should scroll the highlighted option into view when a multiselect is reopened', () => {
+    render(
+      <Combobox label="label" multiselect>
+        <ComboboxOption>Apple</ComboboxOption>
+        <ComboboxOption>Banana</ComboboxOption>
+        <ComboboxOption>Cantaloupe</ComboboxOption>
+      </Combobox>
+    );
+    const combobox = screen.getByRole('combobox');
+    fireEvent.focus(combobox);
+    pressListboxKey('ArrowDown');
+    pressListboxKey('Enter');
+    pressListboxKey('End');
+    fireEvent.blur(combobox);
+    assertListboxIsOpen(false);
+    scrollIntoView.mockClear();
+
+    fireEvent.focus(combobox);
+
+    assertListboxIsOpen(true);
+    expect(scrolledOptions()).toEqual(['Cantaloupe']);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      block: 'nearest',
+      inline: 'nearest'
+    });
+  });
 });
