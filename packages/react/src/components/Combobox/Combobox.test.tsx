@@ -883,6 +883,34 @@ test('should call onActiveChange when active option changes', () => {
   expect(onActiveChange.getCall(2).firstArg.value).toEqual('Cantaloupe');
 });
 
+test('should call the latest onActiveChange when the prop changes', () => {
+  const firstOnActiveChange = spy();
+  const latestOnActiveChange = spy();
+  const options = (
+    <>
+      <ComboboxOption>Apple</ComboboxOption>
+      <ComboboxOption>Banana</ComboboxOption>
+    </>
+  );
+  const { rerender } = render(
+    <Combobox label="label" onActiveChange={firstOnActiveChange}>
+      {options}
+    </Combobox>
+  );
+  rerender(
+    <Combobox label="label" onActiveChange={latestOnActiveChange}>
+      {options}
+    </Combobox>
+  );
+
+  fireEvent.focus(screen.getByRole('combobox'));
+  fireEvent.keyDown(screen.getByRole('listbox'), { key: 'ArrowDown' });
+
+  expect(firstOnActiveChange.notCalled).toBeTruthy();
+  expect(latestOnActiveChange.callCount).toEqual(1);
+  expect(latestOnActiveChange.firstCall.firstArg.value).toEqual('Apple');
+});
+
 test('should set input value to empty string on open with selected option', () => {
   render(
     <Combobox label="label">

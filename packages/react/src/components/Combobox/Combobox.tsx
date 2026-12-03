@@ -618,7 +618,7 @@ const Combobox = forwardRef<
       [isControlled, multiselect, selectedValues, onSelectionChange]
     );
 
-    const handleActiveChange = useCallback((option: ListboxOption) => {
+    const handleActiveChange = (option: ListboxOption) => {
       // istanbul ignore else
       if (option.element) {
         setActiveDescendant(option);
@@ -626,7 +626,7 @@ const Combobox = forwardRef<
       }
 
       onActiveChange?.(option);
-    }, []);
+    };
 
     const NoMatchingOptions = useMemo(
       () =>
