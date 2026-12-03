@@ -2153,7 +2153,11 @@ describe('scrolling the active option into view', () => {
     fireEvent.keyDown(combobox, { key: 'ArrowDown' });
 
     assertOptionIsActive(1);
-    expect(scrolledOptions()).toContain('Banana');
+    expect(scrolledOptions()).toEqual(['Apple', 'Banana']);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      block: 'nearest',
+      inline: 'nearest'
+    });
   });
 
   test('should scroll the selected option into view when the listbox opens on focus', () => {
@@ -2170,7 +2174,7 @@ describe('scrolling the active option into view', () => {
 
     assertListboxIsOpen(true);
     assertOptionIsActive(2);
-    expect(scrolledOptions()).toContain('Cantaloupe');
+    expect(scrolledOptions()).toEqual(['Cantaloupe']);
   });
 
   test('should scroll the selected option into view when the listbox is reopened', () => {
@@ -2190,6 +2194,6 @@ describe('scrolling the active option into view', () => {
     fireEvent.focus(combobox);
 
     assertOptionIsActive(2);
-    expect(scrolledOptions()).toContain('Cantaloupe');
+    expect(scrolledOptions()).toEqual(['Cantaloupe']);
   });
 });
