@@ -2197,8 +2197,28 @@ describe('scrolling the active option into view', () => {
     expect(scrolledOptions()).toEqual(['Cantaloupe']);
   });
 
-  // jsdom does not deliver the keydown events that Combobox forwards with
-  // dispatchEvent, so these tests press keys on the listbox directly
+  test('should scroll the selected option into view when reopened after highlighting a filtered out option', () => {
+    render(
+      <Combobox label="label" defaultValue="Apple">
+        <ComboboxOption>Apple</ComboboxOption>
+        <ComboboxOption>Banana</ComboboxOption>
+        <ComboboxOption>Cantaloupe</ComboboxOption>
+      </Combobox>
+    );
+    const combobox = screen.getByRole('combobox');
+    fireEvent.focus(combobox);
+    fireEvent.keyDown(combobox, { key: 'ArrowDown' });
+    fireEvent.keyDown(combobox, { key: 'ArrowDown' });
+    fireEvent.keyDown(combobox, { key: 'Escape' });
+    assertListboxIsOpen(false);
+    scrollIntoView.mockClear();
+
+    fireEvent.click(combobox);
+
+    assertListboxIsOpen(true);
+    expect(scrolledOptions()).toEqual(['Apple']);
+  });
+
   const pressListboxKey = (key: string) =>
     fireEvent.keyDown(screen.getByRole('listbox'), { key });
 

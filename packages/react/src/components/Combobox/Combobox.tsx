@@ -282,14 +282,17 @@ const Combobox = forwardRef<
       }
     }, [selectedValues, matchingOptions]);
 
+    const scrollTarget = highlightedElement?.isConnected
+      ? highlightedElement
+      : activeDescendant?.element;
     useLayoutEffect(() => {
-      if (open && highlightedElement?.isConnected) {
-        highlightedElement.scrollIntoView?.({
+      if (open && scrollTarget?.isConnected) {
+        scrollTarget.scrollIntoView?.({
           block: 'nearest',
           inline: 'nearest'
         });
       }
-    }, [open, highlightedElement]);
+    }, [open, scrollTarget]);
 
     const handleFocus = useCallback(
       (event: React.FocusEvent<HTMLInputElement>) => {
