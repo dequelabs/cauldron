@@ -50,11 +50,19 @@
   border-start-end-radius: var(--content-start-corner-radius, 0);
 }
 
-.Table:last-child > :last-child > .TableRow:last-child > :first-child {
+/* A sortable table's status region follows it, so the table can be last
+   without being :last-child. */
+.Table:is(:last-child, :has(+ .Table__sort-status:last-child))
+  > :last-child
+  > .TableRow:last-child
+  > :first-child {
   border-end-start-radius: var(--content-end-corner-radius, 0);
 }
 
-.Table:last-child > :last-child > .TableRow:last-child > :last-child {
+.Table:is(:last-child, :has(+ .Table__sort-status:last-child))
+  > :last-child
+  > .TableRow:last-child
+  > :last-child {
   border-end-end-radius: var(--content-end-corner-radius, 0);
 }
 

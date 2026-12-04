@@ -10,31 +10,52 @@ import type { Column } from './Table';
 type TableContext = {
   layout: 'table' | 'grid';
   columns: Array<Column>;
+  announceSort: (announcement: string) => void;
+  registerSortAnnouncements: () => () => void;
+  reportMissingSortAnnouncements: (headerName: string | null) => void;
 };
 
 type TableProvider = {
   children: React.ReactNode;
   layout: 'table' | 'grid';
   columns: Array<Column>;
+  announceSort: (announcement: string) => void;
+  registerSortAnnouncements: () => () => void;
+  reportMissingSortAnnouncements: (headerName: string | null) => void;
 };
 
 const TableContext = createContext<TableContext>({
   layout: 'table',
-  columns: []
+  columns: [],
+  announceSort: () => undefined,
+  registerSortAnnouncements: () => () => undefined,
+  reportMissingSortAnnouncements: () => undefined
 });
 
 function TableProvider({
   children,
   layout,
-  columns
+  columns,
+  announceSort,
+  registerSortAnnouncements,
+  reportMissingSortAnnouncements
 }: TableProvider): React.JSX.Element {
   const { Provider } = TableContext as React.Context<TableContext>;
   const contextValue: TableContext = useMemo(
     () => ({
       layout,
-      columns
+      columns,
+      announceSort,
+      registerSortAnnouncements,
+      reportMissingSortAnnouncements
     }),
-    [layout, columns]
+    [
+      layout,
+      columns,
+      announceSort,
+      registerSortAnnouncements,
+      reportMissingSortAnnouncements
+    ]
   );
 
   return <Provider value={contextValue}>{children}</Provider>;
