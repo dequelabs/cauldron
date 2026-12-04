@@ -69,7 +69,7 @@
   background-color: var(--data-list-background-color);
   width: var(--data-list-value-width);
   font-weight: var(--font-weight-medium);
-  border-right: 1px solid var(--data-list-border-color);
+  border-right: 2px solid var(--data-list-border-color);
   flex: 0 0 auto;
 }
 
