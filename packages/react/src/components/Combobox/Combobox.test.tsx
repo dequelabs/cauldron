@@ -1,5 +1,12 @@
 import React, { createRef } from 'react';
-import { render, screen, fireEvent, createEvent } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  createEvent,
+  act,
+  waitFor
+} from '@testing-library/react';
 import { within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import { spy } from 'sinon';
@@ -1133,6 +1140,318 @@ test('should allow reselecting a deselected option in multiselect via keyboard',
   fireEnterKeyPress();
   expect(onSelectionChange.lastCall.firstArg.value).toEqual(['Apple']);
   assertOptionIsActive(0);
+});
+
+test('should keep aria-activedescendant synced with highlighted option and allow Enter selection when reopening multiselect', () => {
+  const onSelectionChange = spy();
+  render(
+    <Combobox label="label" multiselect onSelectionChange={onSelectionChange}>
+      <ComboboxOption value="Apple">Apple</ComboboxOption>
+      <ComboboxOption value="Banana">Banana</ComboboxOption>
+      <ComboboxOption value="Pear">Pear</ComboboxOption>
+    </Combobox>
+  );
+
+  const combobox = screen.getByRole('combobox');
+  const [appleOption, bananaOption, pearOption] = screen.getAllByRole('option');
+
+  fireEvent.focus(combobox);
+  assertListboxIsOpen(true);
+
+  fireEvent.keyDown(combobox, { key: 'ArrowDown' });
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  expect(onSelectionChange.lastCall.firstArg.value).toEqual(['Apple']);
+  assertOptionsAreSelected(0);
+
+  fireEvent.keyDown(combobox, { key: 'End' });
+  expect(pearOption).toHaveClass('ComboboxOption--active');
+  expect(pearOption).toHaveAttribute('aria-selected', 'false');
+  expect(combobox).toHaveAttribute('aria-activedescendant', pearOption.id);
+
+  fireEvent.keyDown(combobox, { key: 'Escape' });
+  assertListboxIsOpen(false);
+
+  fireEvent.focus(combobox);
+  assertListboxIsOpen(true);
+
+  expect(pearOption).toHaveClass('ComboboxOption--active');
+  expect(appleOption).not.toHaveClass('ComboboxOption--active');
+  expect(bananaOption).not.toHaveClass('ComboboxOption--active');
+  expect(pearOption.id).toBeTruthy();
+  expect(combobox).toHaveAttribute('aria-activedescendant', pearOption.id);
+
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  expect(pearOption).toHaveAttribute('aria-selected', 'true');
+  assertOptionsAreSelected(0, 2);
+  expect(onSelectionChange.lastCall.firstArg.value).toEqual(['Apple', 'Pear']);
+});
+
+test('should keep aria-activedescendant on highlighted option when deselecting while another option remains selected in multiselect', () => {
+  const onSelectionChange = spy();
+  render(
+    <Combobox label="label" multiselect onSelectionChange={onSelectionChange}>
+      <ComboboxOption value="Apple">Apple</ComboboxOption>
+      <ComboboxOption value="Banana">Banana</ComboboxOption>
+      <ComboboxOption value="Pear">Pear</ComboboxOption>
+    </Combobox>
+  );
+
+  const combobox = screen.getByRole('combobox');
+  const [appleOption, bananaOption, pearOption] = screen.getAllByRole('option');
+
+  fireEvent.focus(combobox);
+  assertListboxIsOpen(true);
+
+  fireEvent.keyDown(combobox, { key: 'ArrowDown' });
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  fireEvent.keyDown(combobox, { key: 'End' });
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  assertOptionsAreSelected(0, 2);
+  expect(onSelectionChange.lastCall.firstArg.value).toEqual(['Apple', 'Pear']);
+
+  fireEvent.keyDown(combobox, { key: 'Home' });
+  expect(appleOption).toHaveClass('ComboboxOption--active');
+  expect(combobox).toHaveAttribute('aria-activedescendant', appleOption.id);
+
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  assertOptionsAreSelected(2);
+  expect(onSelectionChange.lastCall.firstArg.value).toEqual(['Pear']);
+
+  expect(appleOption).toHaveClass('ComboboxOption--active');
+  expect(bananaOption).not.toHaveClass('ComboboxOption--active');
+  expect(pearOption).not.toHaveClass('ComboboxOption--active');
+  expect(appleOption.id).toBeTruthy();
+  expect(combobox).toHaveAttribute('aria-activedescendant', appleOption.id);
+  expect(combobox).not.toHaveAttribute('aria-activedescendant', pearOption.id);
+
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  assertOptionsAreSelected(0, 2);
+  expect(onSelectionChange.lastCall.firstArg.value).toEqual(['Pear', 'Apple']);
+});
+
+test('should preserve highlighted option and aria-activedescendant when deselecting the final selected option in automatic multiselect', async () => {
+  const onSelectionChange = spy();
+  render(
+    <Combobox
+      label="label"
+      multiselect
+      autocomplete="automatic"
+      onSelectionChange={onSelectionChange}
+    >
+      <ComboboxOption value="Apple">Apple</ComboboxOption>
+      <ComboboxOption value="Banana">Banana</ComboboxOption>
+      <ComboboxOption value="Pear">Pear</ComboboxOption>
+    </Combobox>
+  );
+
+  const combobox = screen.getByRole('combobox');
+  const [appleOption, bananaOption, pearOption] = screen.getAllByRole('option');
+
+  fireEvent.focus(combobox);
+  assertListboxIsOpen(true);
+
+  fireEvent.keyDown(combobox, { key: 'End' });
+  expect(pearOption).toHaveClass('ComboboxOption--active');
+  expect(combobox).toHaveAttribute('aria-activedescendant', pearOption.id);
+
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  assertOptionsAreSelected(2);
+  expect(onSelectionChange.lastCall.firstArg.value).toEqual(['Pear']);
+
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  assertOptionsAreSelected();
+  expect(onSelectionChange.lastCall.firstArg.value).toEqual([]);
+
+  // Allow any scheduled animation frames to flush and confirm highlight did not jump to Home
+  await act(async () => {
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve())
+    );
+  });
+
+  expect(pearOption).toHaveClass('ComboboxOption--active');
+  expect(appleOption).not.toHaveClass('ComboboxOption--active');
+  expect(bananaOption).not.toHaveClass('ComboboxOption--active');
+  expect(combobox).toHaveAttribute('aria-activedescendant', pearOption.id);
+
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  assertOptionsAreSelected(2);
+  expect(onSelectionChange.lastCall.firstArg.value).toEqual(['Pear']);
+});
+
+test('should not navigate hidden listbox when removing the final selected pill while closed in automatic multiselect', async () => {
+  const onActiveChange = spy();
+  let preventFocusOpen = false;
+  render(
+    <Combobox
+      label="label"
+      multiselect
+      autocomplete="automatic"
+      onActiveChange={onActiveChange}
+      onFocus={(event) => {
+        if (preventFocusOpen) {
+          event.preventDefault();
+        }
+      }}
+    >
+      <ComboboxOption value="Apple">Apple</ComboboxOption>
+      <ComboboxOption value="Banana">Banana</ComboboxOption>
+      <ComboboxOption value="Pear">Pear</ComboboxOption>
+    </Combobox>
+  );
+
+  const combobox = screen.getByRole('combobox');
+  const [appleOption, , pearOption] = screen.getAllByRole('option');
+
+  fireEvent.focus(combobox);
+  fireEvent.keyDown(combobox, { key: 'ArrowDown' });
+  fireEvent.keyDown(combobox, { key: 'End' });
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  fireEvent.keyDown(combobox, { key: 'Escape' });
+  assertListboxIsOpen(false);
+  expect(pearOption).toHaveClass('ComboboxOption--active');
+
+  onActiveChange.resetHistory();
+  preventFocusOpen = true;
+  const pearPill = screen.getByRole('button', { name: 'remove Pear' });
+  act(() => {
+    pearPill.focus();
+  });
+  fireEvent.keyDown(pearPill, { key: 'Backspace' });
+  assertListboxIsOpen(false);
+
+  await act(async () => {
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve())
+    );
+  });
+
+  expect(onActiveChange.notCalled).toBeTruthy();
+  expect(pearOption).toHaveClass('ComboboxOption--active');
+  expect(appleOption).not.toHaveClass('ComboboxOption--active');
+  expect(combobox).not.toHaveAttribute('aria-activedescendant');
+});
+
+test('should activate the first option on initial open in automatic multiselect', () => {
+  render(
+    <Combobox label="label" multiselect autocomplete="automatic">
+      <ComboboxOption value="Apple">Apple</ComboboxOption>
+      <ComboboxOption value="Banana">Banana</ComboboxOption>
+      <ComboboxOption value="Pear">Pear</ComboboxOption>
+    </Combobox>
+  );
+
+  const combobox = screen.getByRole('combobox');
+  const [appleOption, bananaOption, pearOption] = screen.getAllByRole('option');
+
+  expect(combobox).not.toHaveAttribute('aria-activedescendant');
+  expect(appleOption).not.toHaveClass('ComboboxOption--active');
+
+  fireEvent.focus(combobox);
+  assertListboxIsOpen(true);
+
+  expect(appleOption).toHaveClass('ComboboxOption--active');
+  expect(bananaOption).not.toHaveClass('ComboboxOption--active');
+  expect(pearOption).not.toHaveClass('ComboboxOption--active');
+  expect(combobox).toHaveAttribute('aria-activedescendant', appleOption.id);
+});
+
+test('should activate the first matching option when filtering removes the highlighted option in automatic multiselect', async () => {
+  render(
+    <Combobox label="label" multiselect autocomplete="automatic">
+      <ComboboxOption value="Apple">Apple</ComboboxOption>
+      <ComboboxOption value="Banana">Banana</ComboboxOption>
+      <ComboboxOption value="Pear">Pear</ComboboxOption>
+    </Combobox>
+  );
+
+  const combobox = screen.getByRole('combobox');
+  const [appleOption, , pearOption] = screen.getAllByRole('option');
+
+  fireEvent.focus(combobox);
+  fireEvent.keyDown(combobox, { key: 'ArrowDown' });
+  fireEvent.keyDown(combobox, { key: 'End' });
+  expect(pearOption).toHaveClass('ComboboxOption--active');
+  expect(combobox).toHaveAttribute('aria-activedescendant', pearOption.id);
+
+  fireEvent.change(combobox, { target: { value: 'ap' } });
+
+  await waitFor(() => {
+    expect(appleOption).toHaveClass('ComboboxOption--active');
+    expect(combobox).toHaveAttribute('aria-activedescendant', appleOption.id);
+  });
+});
+
+test('should clear aria-activedescendant when filtering removes the highlighted option and recover on navigation after clearing filter in manual multiselect', () => {
+  const onSelectionChange = spy();
+  render(
+    <Combobox label="label" multiselect onSelectionChange={onSelectionChange}>
+      <ComboboxOption value="Apple">Apple</ComboboxOption>
+      <ComboboxOption value="Banana">Banana</ComboboxOption>
+      <ComboboxOption value="Pear">Pear</ComboboxOption>
+    </Combobox>
+  );
+
+  const combobox = screen.getByRole('combobox');
+  const [appleOption, , pearOption] = screen.getAllByRole('option');
+
+  fireEvent.focus(combobox);
+  fireEvent.keyDown(combobox, { key: 'ArrowDown' });
+  fireEvent.keyDown(combobox, { key: 'End' });
+  expect(pearOption).toHaveClass('ComboboxOption--active');
+  expect(combobox).toHaveAttribute('aria-activedescendant', pearOption.id);
+
+  fireEvent.change(combobox, { target: { value: 'ap' } });
+
+  // Disconnected option ID must be cleared on commit, not left dangling
+  expect(screen.getAllByRole('option')).toHaveLength(1);
+  expect(combobox).not.toHaveAttribute('aria-activedescendant');
+  expect(appleOption).not.toHaveClass('ComboboxOption--active');
+
+  // Enter must not select the detached option
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  expect(onSelectionChange.notCalled).toBeTruthy();
+
+  // Clearing the filter leaves no option active until a valid navigation event
+  fireEvent.change(combobox, { target: { value: '' } });
+  const refreshedOptions = screen.getAllByRole('option');
+  expect(refreshedOptions).toHaveLength(3);
+  refreshedOptions.forEach((option) => {
+    expect(option).not.toHaveClass('ComboboxOption--active');
+  });
+  expect(combobox).not.toHaveAttribute('aria-activedescendant');
+
+  // ArrowDown, End, Home, and ArrowUp recover valid navigation on the mounted options
+  fireEvent.keyDown(combobox, { key: 'ArrowDown' });
+  expect(refreshedOptions[0]).toHaveClass('ComboboxOption--active');
+  expect(combobox).toHaveAttribute(
+    'aria-activedescendant',
+    refreshedOptions[0].id
+  );
+
+  fireEvent.keyDown(combobox, { key: 'End' });
+  expect(refreshedOptions[2]).toHaveClass('ComboboxOption--active');
+  expect(combobox).toHaveAttribute(
+    'aria-activedescendant',
+    refreshedOptions[2].id
+  );
+
+  fireEvent.keyDown(combobox, { key: 'ArrowUp' });
+  expect(refreshedOptions[1]).toHaveClass('ComboboxOption--active');
+  expect(combobox).toHaveAttribute(
+    'aria-activedescendant',
+    refreshedOptions[1].id
+  );
+
+  fireEvent.keyDown(combobox, { key: 'Home' });
+  expect(refreshedOptions[0]).toHaveClass('ComboboxOption--active');
+  expect(combobox).toHaveAttribute(
+    'aria-activedescendant',
+    refreshedOptions[0].id
+  );
+
+  fireEvent.keyDown(combobox, { key: 'Enter' });
+  expect(onSelectionChange.lastCall.firstArg.value).toEqual(['Apple']);
 });
 
 test('should handle selection when autocomplete="automatic" and combobox input is blurred', () => {
