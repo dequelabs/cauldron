@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [7.9.0](https://github.com/dequelabs/cauldron/compare/v7.8.0...v7.9.0) (2026-12-03)
+
+
+### Features
+
+* **Table:** announce the new sort order when a header is sorted ([#2612](https://github.com/dequelabs/cauldron/issues/2612)) ([2ef6da7](https://github.com/dequelabs/cauldron/commit/2ef6da712d45abc0c395fd949dee3fc4895aa93d))
+
+
+### Bug Fixes
+
+* **styles:** resolve undefined gray-70 variable in dark topbar border ([#2564](https://github.com/dequelabs/cauldron/issues/2564)) ([3bc609b](https://github.com/dequelabs/cauldron/commit/3bc609bf02d52d5b792de71f1cb17aa947d7d30c))
+* **Toast:** wrap long words so the toast fits a 320px viewport ([#2607](https://github.com/dequelabs/cauldron/issues/2607)) ([3189fb8](https://github.com/dequelabs/cauldron/commit/3189fb89a00df7242f04a58797cd0dd5a71eb056))
+
 ## [7.8.0](https://github.com/dequelabs/cauldron/compare/v7.7.0...v7.8.0) (2026-11-10)
 
 
