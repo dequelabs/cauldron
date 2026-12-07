@@ -59,6 +59,7 @@
 .Tablist {
   display: flex;
   flex-direction: row;
+  padding-inline-start: 0;
   border-right: 1px solid var(--tabs-border-color);
 }
 

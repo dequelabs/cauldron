@@ -30,6 +30,7 @@
 
 .NavBar > ul {
   width: 100%;
+  padding-inline-start: 0;
   list-style-type: none;
   display: flex;
   z-index: var(--z-index-top-nav);

@@ -18,6 +18,7 @@
   align-items: center;
   font-size: var(--text-size-small);
   margin: 0;
+  padding-inline-start: 0;
 }
 
 .Pagination > ul > li:not(:last-child) {

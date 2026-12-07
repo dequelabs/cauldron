@@ -46,6 +46,10 @@ body.TopBar--thin .NavigationDrawer {
   border-top: 1px solid var(--docs-navigation-border-color);
 }
 
+.Navigation > ul {
+  padding-inline-start: 0;
+}
+
 .Navigation ul + h2 {
   margin-top: var(--space-large);
 }
