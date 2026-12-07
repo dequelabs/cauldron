@@ -2119,3 +2119,154 @@ test('should have no axe violations with error', async () => {
   const results = await axe(comboboxRef.current!);
   expect(results).toHaveNoViolations();
 });
+
+describe('scrolling the active option into view', () => {
+  const originalScrollIntoView = Element.prototype.scrollIntoView;
+  const scrollIntoView = jest.fn();
+  const scrolledOptions = () =>
+    scrollIntoView.mock.contexts.map((element) =>
+      (element as HTMLElement).textContent?.trim()
+    );
+
+  beforeEach(() => {
+    // jsdom does not implement scrollIntoView
+    Element.prototype.scrollIntoView = scrollIntoView;
+    scrollIntoView.mockClear();
+  });
+
+  afterEach(() => {
+    Element.prototype.scrollIntoView = originalScrollIntoView;
+  });
+
+  test('should scroll the active option into view on keyboard navigation', () => {
+    render(
+      <Combobox label="label">
+        <ComboboxOption>Apple</ComboboxOption>
+        <ComboboxOption>Banana</ComboboxOption>
+        <ComboboxOption>Cantaloupe</ComboboxOption>
+      </Combobox>
+    );
+
+    const combobox = screen.getByRole('combobox');
+    fireEvent.focus(combobox);
+    fireEvent.keyDown(combobox, { key: 'ArrowDown' });
+    fireEvent.keyDown(combobox, { key: 'ArrowDown' });
+
+    assertOptionIsActive(1);
+    expect(scrolledOptions()).toEqual(['Apple', 'Banana']);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      block: 'nearest',
+      inline: 'nearest'
+    });
+  });
+
+  test('should scroll the selected option into view when the listbox opens on focus', () => {
+    render(
+      <Combobox label="label" value="cantaloupe">
+        <ComboboxOption value="apple">Apple</ComboboxOption>
+        <ComboboxOption value="banana">Banana</ComboboxOption>
+        <ComboboxOption value="cantaloupe">Cantaloupe</ComboboxOption>
+      </Combobox>
+    );
+    expect(scrolledOptions()).toEqual([]);
+
+    fireEvent.focus(screen.getByRole('combobox'));
+
+    assertListboxIsOpen(true);
+    assertOptionIsActive(2);
+    expect(scrolledOptions()).toEqual(['Cantaloupe']);
+  });
+
+  test('should scroll the selected option into view when the listbox is reopened', () => {
+    render(
+      <Combobox label="label" value="cantaloupe">
+        <ComboboxOption value="apple">Apple</ComboboxOption>
+        <ComboboxOption value="banana">Banana</ComboboxOption>
+        <ComboboxOption value="cantaloupe">Cantaloupe</ComboboxOption>
+      </Combobox>
+    );
+    const combobox = screen.getByRole('combobox');
+    fireEvent.focus(combobox);
+    fireEvent.blur(combobox);
+    assertListboxIsOpen(false);
+    scrollIntoView.mockClear();
+
+    fireEvent.focus(combobox);
+
+    assertOptionIsActive(2);
+    expect(scrolledOptions()).toEqual(['Cantaloupe']);
+  });
+
+  test('should scroll the selected option into view when reopened after highlighting a filtered out option', () => {
+    render(
+      <Combobox label="label" defaultValue="Apple">
+        <ComboboxOption>Apple</ComboboxOption>
+        <ComboboxOption>Banana</ComboboxOption>
+        <ComboboxOption>Cantaloupe</ComboboxOption>
+      </Combobox>
+    );
+    const combobox = screen.getByRole('combobox');
+    fireEvent.focus(combobox);
+    fireEvent.keyDown(combobox, { key: 'ArrowDown' });
+    fireEvent.keyDown(combobox, { key: 'ArrowDown' });
+    fireEvent.keyDown(combobox, { key: 'Escape' });
+    assertListboxIsOpen(false);
+    scrollIntoView.mockClear();
+
+    fireEvent.click(combobox);
+
+    assertListboxIsOpen(true);
+    expect(scrolledOptions()).toEqual(['Apple']);
+  });
+
+  const pressListboxKey = (key: string) =>
+    fireEvent.keyDown(screen.getByRole('listbox'), { key });
+
+  test('should keep the highlighted option in view when deselecting in a multiselect', () => {
+    render(
+      <Combobox label="label" multiselect>
+        <ComboboxOption>Apple</ComboboxOption>
+        <ComboboxOption>Banana</ComboboxOption>
+        <ComboboxOption>Cantaloupe</ComboboxOption>
+      </Combobox>
+    );
+    fireEvent.focus(screen.getByRole('combobox'));
+    pressListboxKey('ArrowDown');
+    pressListboxKey('Enter');
+    pressListboxKey('End');
+    pressListboxKey('Enter');
+    pressListboxKey('Home');
+    scrollIntoView.mockClear();
+
+    pressListboxKey('Enter');
+
+    expect(scrolledOptions()).toEqual([]);
+  });
+
+  test('should scroll the highlighted option into view when a multiselect is reopened', () => {
+    render(
+      <Combobox label="label" multiselect>
+        <ComboboxOption>Apple</ComboboxOption>
+        <ComboboxOption>Banana</ComboboxOption>
+        <ComboboxOption>Cantaloupe</ComboboxOption>
+      </Combobox>
+    );
+    const combobox = screen.getByRole('combobox');
+    fireEvent.focus(combobox);
+    pressListboxKey('ArrowDown');
+    pressListboxKey('Enter');
+    pressListboxKey('End');
+    fireEvent.blur(combobox);
+    assertListboxIsOpen(false);
+    scrollIntoView.mockClear();
+
+    fireEvent.focus(combobox);
+
+    assertListboxIsOpen(true);
+    expect(scrolledOptions()).toEqual(['Cantaloupe']);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      block: 'nearest',
+      inline: 'nearest'
+    });
+  });
+});

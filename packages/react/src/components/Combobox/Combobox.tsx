@@ -4,6 +4,7 @@ import React, {
   useRef,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -179,6 +180,8 @@ const Combobox = forwardRef<
     const [open, setOpen] = useState(false);
     const [activeDescendant, setActiveDescendant] =
       useState<ListboxOption | null>(null);
+    const [highlightedElement, setHighlightedElement] =
+      useState<HTMLElement | null>(null);
     const [id] = propId ? [propId] : useId(1, 'combobox');
     const comboboxRef = useSharedRef<HTMLDivElement>(ref);
     const inputRef = useSharedRef<HTMLInputElement>(propInputRef);
@@ -278,6 +281,18 @@ const Combobox = forwardRef<
         });
       }
     }, [selectedValues, matchingOptions]);
+
+    const scrollTarget = highlightedElement?.isConnected
+      ? highlightedElement
+      : activeDescendant?.element;
+    useLayoutEffect(() => {
+      if (open && scrollTarget?.isConnected) {
+        scrollTarget.scrollIntoView?.({
+          block: 'nearest',
+          inline: 'nearest'
+        });
+      }
+    }, [open, scrollTarget]);
 
     const handleFocus = useCallback(
       (event: React.FocusEvent<HTMLInputElement>) => {
@@ -607,6 +622,7 @@ const Combobox = forwardRef<
       // istanbul ignore else
       if (option.element) {
         setActiveDescendant(option);
+        setHighlightedElement(option.element);
       }
 
       onActiveChange?.(option);
