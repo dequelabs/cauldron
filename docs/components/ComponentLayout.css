@@ -45,6 +45,7 @@ section[aria-labelledby='on-this-page'] h2 {
 ul.toc {
   list-style-type: none;
   margin: 0 !important;
+  padding-inline-start: 0;
 }
 
 ul.toc a {
@@ -64,10 +65,7 @@ ul.toc a.toc--active {
 ul.toc ul {
   list-style-type: none;
   margin-left: var(--space-small);
-}
-
-ul.Component__list {
-  margin-left: var(--space-large);
+  padding-inline-start: 0;
 }
 
 ul.Component__list li {
@@ -112,6 +110,7 @@ ul.Component__list li a {
 .Component__metadata {
   margin: 0 !important;
   list-style-type: none;
+  padding-inline-start: 0;
   display: flex;
   align-items: center;
   gap: var(--space-smallest);
@@ -150,6 +149,7 @@ ul.Component__Props
 ul.Component__Props {
   list-style-type: none;
   margin: 0 !important;
+  padding-inline-start: 0;
 }
 
 @media (max-width: 75rem) {

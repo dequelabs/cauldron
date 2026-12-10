@@ -183,6 +183,11 @@ textarea.Field--has-error:focus:hover,
   border-color: var(--field-border-color-error-hover);
 }
 
+ul[role='listbox'],
+[role='listbox'] > ul[role='group'] {
+  padding-inline-start: 0;
+}
+
 [role='listbox'] > li,
 [role='listbox'] > [role='group'] > li {
   list-style-type: none;
