@@ -321,3 +321,44 @@ test('should hide start and end pagination buttons when hideStartEndPagination i
   expect(previousPage).toBeInTheDocument();
   expect(nextPage).toBeInTheDocument();
 });
+
+test('should not be a landmark when unlabelled', () => {
+  render(<Pagination totalItems={18} />);
+  expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+});
+
+test('should be a navigation landmark when given an aria-label', () => {
+  render(<Pagination totalItems={18} aria-label="Issues pagination" />);
+  expect(
+    screen.getByRole('navigation', { name: 'Issues pagination' })
+  ).toBeInTheDocument();
+});
+
+test('should be a navigation landmark when given an aria-labelledby', () => {
+  render(
+    <>
+      <h2 id="issues-heading">Issues</h2>
+      <Pagination totalItems={18} aria-labelledby="issues-heading" />
+    </>
+  );
+  expect(
+    screen.getByRole('navigation', { name: 'Issues' })
+  ).toBeInTheDocument();
+});
+
+test('should let a consumer-provided role win over the landmark role', () => {
+  render(
+    <Pagination totalItems={18} aria-label="Issues pagination" role="group" />
+  );
+  expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+  expect(
+    screen.getByRole('group', { name: 'Issues pagination' })
+  ).toBeInTheDocument();
+});
+
+test('should return no axe violations when labelled', async () => {
+  const { container } = render(
+    <Pagination totalItems={18} aria-label="Issues pagination" />
+  );
+  expect(await axe(container)).toHaveNoViolations();
+});

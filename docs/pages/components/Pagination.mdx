@@ -32,6 +32,14 @@ Using `hideStartEndPagination` prop, you can hide the "First" and "Last" page bu
 <Pagination totalItems={30} hideStartEndPagination />
 ```
 
+### Navigation Landmark
+
+Give the pagination an accessible name with `aria-label` or `aria-labelledby` and it is exposed as a `navigation` landmark, so screen reader users can find it from the landmarks list. When a page has more than one pagination, give each a name that tells them apart. Without a name, the pagination is not a landmark.
+
+```jsx example
+<Pagination totalItems={30} aria-label="Issues pagination" />
+```
+
 ### Customizing Pagination Labels
 
 The pagination component sets labels by default, but these labels can be overridden if you need to customize the labels based on the types of items that are being displayed or to provide the labels in a different locale.
