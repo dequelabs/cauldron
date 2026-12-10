@@ -180,8 +180,9 @@ const Combobox = forwardRef<
     const [open, setOpen] = useState(false);
     const [activeDescendant, setActiveDescendant] =
       useState<ListboxOption | null>(null);
-    const [highlightedElement, setHighlightedElement] =
-      useState<HTMLElement | null>(null);
+    const [highlightedOption, setHighlightedOption] =
+      useState<ListboxOption | null>(null);
+    const highlightedOptionRef = useRef<ListboxOption | null>(null);
     const [id] = propId ? [propId] : useId(1, 'combobox');
     const comboboxRef = useSharedRef<HTMLDivElement>(ref);
     const inputRef = useSharedRef<HTMLInputElement>(propInputRef);
@@ -223,11 +224,8 @@ const Combobox = forwardRef<
     );
 
     useEffect(() => {
-      if (!isAutoComplete) {
-        return;
-      }
-
       if (
+        isAutoComplete &&
         !open &&
         !multiselect &&
         selectedValues.length &&
@@ -235,18 +233,59 @@ const Combobox = forwardRef<
       ) {
         setInputValue(selectedValues[selectedValues.length - 1] || '');
       }
+    }, [open, multiselect, isAutoComplete, selectedValues]);
+
+    useEffect(() => {
+      if (!isAutoComplete) {
+        return;
+      }
 
       if (!open) {
         setActiveDescendant(null);
+        return;
       }
 
-      if (open && autocomplete === 'automatic' && !selectedValues.length) {
+      const highlighted = highlightedOptionRef.current;
+      if (
+        highlighted &&
+        highlighted.element.isConnected &&
+        matchingOptions.has(highlighted.element)
+      ) {
+        setActiveDescendant(highlighted);
+        return;
+      }
+
+      if (autocomplete === 'automatic' && !selectedValues.length) {
         // Fire a Home keydown event on listbox to ensure the first item is selected
         triggerListboxKeyDown(Home);
       }
-    }, [open, multiselect, autocomplete, selectedValues]);
+    }, [open, isAutoComplete, autocomplete]);
+
+    useLayoutEffect(() => {
+      const highlighted = highlightedOptionRef.current;
+      if (highlighted && !highlighted.element.isConnected) {
+        highlightedOptionRef.current = null;
+        setHighlightedOption(null);
+        setActiveDescendant(null);
+      } else if (activeDescendant && !activeDescendant.element.isConnected) {
+        setActiveDescendant(null);
+      }
+    });
 
     useEffect(() => {
+      if (multiselect) {
+        const highlighted = highlightedOptionRef.current;
+        if (
+          highlighted &&
+          (!highlighted.element.isConnected ||
+            !matchingOptions.has(highlighted.element))
+        ) {
+          highlightedOptionRef.current = null;
+          setHighlightedOption(null);
+          setActiveDescendant(null);
+        }
+      }
+
       const lastSelectedValue =
         selectedValues.length !== 0
           ? selectedValues[selectedValues.length - 1]
@@ -256,34 +295,34 @@ const Combobox = forwardRef<
           ([, { value }]) => value === lastSelectedValue
         ) || [];
       if (autocomplete === 'manual') {
-        // In multiselect, the listbox manages its own active option via
-        // keyboard navigation. When the last-selected value no longer
-        // matches any option (e.g. after deselecting the only selected
-        // option), preserve the existing active descendant so the next
-        // Enter keypress can re-toggle the highlighted option.
-        if (
-          multiselect &&
-          !element &&
-          activeDescendant &&
-          matchingOptions.has(activeDescendant.element)
-        ) {
+        // In multiselect, Listbox owns the highlighted option via keyboard
+        // navigation and selection; avoid overwriting activeDescendant with
+        // the last-selected value when selection changes.
+        if (multiselect) {
           return;
         }
         setActiveDescendant(!element ? null : { element, ...option });
       } else if (
+        open &&
         autocomplete === 'automatic' &&
         matchingOptions.size &&
-        !selectedValues.length
+        !selectedValues.length &&
+        !(
+          multiselect &&
+          highlightedOptionRef.current?.element.isConnected &&
+          matchingOptions.has(highlightedOptionRef.current.element)
+        )
       ) {
         // Fire a home keydown event on listbox to ensure the first item is selected
-        requestAnimationFrame(() => {
+        const frameId = requestAnimationFrame(() => {
           triggerListboxKeyDown(Home);
         });
+        return () => cancelAnimationFrame(frameId);
       }
     }, [selectedValues, matchingOptions]);
 
-    const scrollTarget = highlightedElement?.isConnected
-      ? highlightedElement
+    const scrollTarget = highlightedOption?.element.isConnected
+      ? highlightedOption.element
       : activeDescendant?.element;
     useLayoutEffect(() => {
       if (open && scrollTarget?.isConnected) {
@@ -621,8 +660,9 @@ const Combobox = forwardRef<
     const handleActiveChange = (option: ListboxOption) => {
       // istanbul ignore else
       if (option.element) {
+        highlightedOptionRef.current = option;
         setActiveDescendant(option);
-        setHighlightedElement(option.element);
+        setHighlightedOption(option);
       }
 
       onActiveChange?.(option);
