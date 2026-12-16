@@ -24,6 +24,7 @@ export default {
   plugins: [
     typescript({
       tsconfig: './tsconfig.json',
+      outDir: 'lib',
       exclude: [
         '**.test.ts',
         '**.test.tsx',
