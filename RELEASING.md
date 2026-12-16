@@ -2,6 +2,10 @@
 
 To create a new release of `@deque/cauldron-react` and `@deque/cauldron-styles`, follow the steps below.
 
+## Before a Major Release
+
+Before you release a new major version, review the [open `breaking` issues in the Future milestone](https://github.com/dequelabs/cauldron/issues?q=is%3Aissue%20is%3Aopen%20label%3Abreaking%20milestone%3AFuture). Each one is a breaking change, such as removing a deprecated prop, that waits for a major release. If an issue's deprecation has existed for at least two months, as the "Deprecating" section of `CONTRIBUTING.md` requires, it can go into this release. Leave the others in Future for the next major release.
+
 ## Creating a New Release
 
 - Open a new browser tab to https://github.com/dequelabs/cauldron/actions/workflows/create-release-pr.yml
