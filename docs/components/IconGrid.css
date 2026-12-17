@@ -3,6 +3,7 @@
   grid-template-columns: repeat(6, auto);
   grid-auto-rows: 1fr;
   list-style-type: none;
+  padding-inline-start: 0;
   gap: var(--space-small);
 }
 
