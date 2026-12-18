@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import CopyButton from './';
+import Dialog from '../Dialog';
 import axe from '../../axe';
 
 beforeEach(() => {
@@ -172,4 +173,33 @@ test('should return no axe violations when copied', async () => {
 
   const results = await axe(container);
   expect(results).toHaveNoViolations();
+});
+
+test('should keep the copy notification exposed inside an open dialog', async () => {
+  const user = userEvent.setup();
+  render(
+    <div>
+      <button type="button">Outside</button>
+      <Dialog show heading="Dialog">
+        <CopyButton value="copy text" />
+      </Dialog>
+    </div>
+  );
+
+  // Dialog's AriaIsolate marks everything outside the dialog as aria-hidden once it
+  // activates, so wait for that before checking where the live region lives.
+  await waitFor(() => {
+    expect(
+      screen.getByText('Outside').closest('[aria-hidden="true"]')
+    ).not.toBeNull();
+  });
+
+  await user.click(screen.getByRole('button', { name: 'Copy' }));
+  await waitFor(() => {
+    const notification = screen.queryByText('Copied', {
+      selector: '.Offscreen'
+    });
+    expect(notification).toBeInTheDocument();
+    expect(notification?.closest('[aria-hidden="true"]')).toBeNull();
+  });
 });
