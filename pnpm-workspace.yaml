@@ -30,3 +30,6 @@ overrides:
   playwright: 1.50.1
   '@playwright/test': 1.50.1
   '@playwright/experimental-ct-react': 1.50.1
+  # Transitive via @storybook/addon-docs and @playwright/experimental-ct-react.
+  # See https://security.aikido.dev/cve/AIKIDO-2026-137384
+  'vite@>=6.0.0 <6.4.6': 6.4.6
