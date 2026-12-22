@@ -50,6 +50,7 @@ const Pagination = React.forwardRef<HTMLDivElement, Props>(
     const itemEnd = Math.min(itemStart + itemsPerPage - 1, totalItems);
     const isLastPage = itemEnd === totalItems;
     const isFirstPage = currentPage === 1;
+    const isLabelled = !!(other['aria-label'] || other['aria-labelledby']);
 
     return (
       <div
@@ -57,6 +58,7 @@ const Pagination = React.forwardRef<HTMLDivElement, Props>(
         className={classNames('Pagination', className, {
           'Pagination--thin': thin
         })}
+        role={isLabelled ? 'navigation' : undefined}
         {...other}
       >
         <ul>
