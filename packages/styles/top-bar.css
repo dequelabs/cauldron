@@ -41,6 +41,11 @@
   height: var(--top-bar-height-thin);
 }
 
+:where(ul[role='menubar']),
+.TopBar > ul {
+  padding-inline-start: 0;
+}
+
 .TopBar > ul {
   list-style-type: none;
   display: flex;

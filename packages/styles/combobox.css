@@ -145,6 +145,7 @@
   display: none;
   position: absolute;
   min-width: 100%;
+  padding-inline-start: 0;
   border: 1px solid var(--combobox-listbox-border-color);
   box-shadow: var(--drop-shadow-overlay);
   background-color: var(--combobox-listbox-background-color);

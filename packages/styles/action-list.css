@@ -28,6 +28,11 @@
   margin: 0;
 }
 
+.ActionList,
+.ActionListGroup {
+  padding-inline-start: 0;
+}
+
 .ActionList li {
   list-style-type: none;
 }
