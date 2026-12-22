@@ -10,6 +10,7 @@ overrides:
   playwright: 1.50.1
   '@playwright/test': 1.50.1
   '@playwright/experimental-ct-react': 1.50.1
+  vite@>=6.0.0 <6.4.6: 6.4.6
 
 importers:
 
@@ -47,7 +48,7 @@ importers:
         version: 3.1.1(acorn@8.18.0)(webpack@5.106.2)
       '@playwright/experimental-ct-react':
         specifier: 1.50.1
-        version: 1.50.1(@types/node@22.19.17)(terser@5.51.2)(vite@6.4.3(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))
+        version: 1.50.1(@types/node@22.19.17)(terser@5.51.2)(vite@6.4.6(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))
       '@playwright/test':
         specifier: 1.50.1
         version: 1.50.1
@@ -56,7 +57,7 @@ importers:
         version: 10.4.0(storybook@10.4.0(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@testing-library/dom@10.4.0)(@types/react@19.2.15)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))
       '@storybook/addon-docs':
         specifier: ^10.4.0
-        version: 10.4.0(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(esbuild@0.27.7)(rollup@4.70.2)(storybook@10.4.0(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@testing-library/dom@10.4.0)(@types/react@19.2.15)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(vite@6.4.3(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))(webpack@5.106.2)
+        version: 10.4.0(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(esbuild@0.27.7)(rollup@4.70.2)(storybook@10.4.0(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@testing-library/dom@10.4.0)(@types/react@19.2.15)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(vite@6.4.6(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))(webpack@5.106.2)
       '@storybook/addon-themes':
         specifier: ^10.4.0
         version: 10.4.0(storybook@10.4.0(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@testing-library/dom@10.4.0)(@types/react@19.2.15)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))
@@ -2708,7 +2709,7 @@ packages:
       esbuild: '*'
       rollup: '*'
       storybook: ^10.4.0
-      vite: '*'
+      vite: 6.4.6
       webpack: '*'
     peerDependenciesMeta:
       esbuild:
@@ -3295,7 +3296,7 @@ packages:
     resolution: {integrity: sha512-gUu9hwfWvvEDBBmgtAowQCojwZmJ5mcLn3aufeCsitijs3+f2NsrPtlAWIR6OPiqljl96GVCUbLe0HyqIpVaoA==}
     engines: {node: ^14.18.0 || >=16.0.0}
     peerDependencies:
-      vite: ^4.2.0 || ^5.0.0 || ^6.0.0 || ^7.0.0
+      vite: 6.4.6
 
   '@vitest/expect@3.2.4':
     resolution: {integrity: sha512-Io0yyORnB6sikFlt8QW5K7slY4OjqNX9jmJQ02QDda8lyM6B5oNgVWoSoKPac8/kgnCUzuHQKrSLtu/uOqqrig==}
@@ -8359,8 +8360,8 @@ packages:
       terser:
         optional: true
 
-  vite@6.4.3:
-    resolution: {integrity: sha512-NTKlcQjlAK7MlQoyb6LgaqHc8sso/pVyUJYWMws3jg21uTJw/LddqIFPcPqP6PzpgbIcZyKI85sFE4HBrQDA8A==}
+  vite@6.4.6:
+    resolution: {integrity: sha512-RtsraAwEG68idOA6iUOoIpOlcSKROnf815aIq9qHTSrDNpLoBrBa12suyfcEd8qn0xwOVQI1Yhm1GbmTjF600A==}
     engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
     hasBin: true
     peerDependencies:
@@ -10636,10 +10637,10 @@ snapshots:
       - sugarss
       - terser
 
-  '@playwright/experimental-ct-react@1.50.1(@types/node@22.19.17)(terser@5.51.2)(vite@6.4.3(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))':
+  '@playwright/experimental-ct-react@1.50.1(@types/node@22.19.17)(terser@5.51.2)(vite@6.4.6(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))':
     dependencies:
       '@playwright/experimental-ct-core': 1.50.1(@types/node@22.19.17)(terser@5.51.2)
-      '@vitejs/plugin-react': 4.7.0(vite@6.4.3(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))
+      '@vitejs/plugin-react': 4.7.0(vite@6.4.6(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))
     transitivePeerDependencies:
       - '@types/node'
       - less
@@ -10912,10 +10913,10 @@ snapshots:
       axe-core: 4.11.4
       storybook: 10.4.0(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@testing-library/dom@10.4.0)(@types/react@19.2.15)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
 
-  '@storybook/addon-docs@10.4.0(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(esbuild@0.27.7)(rollup@4.70.2)(storybook@10.4.0(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@testing-library/dom@10.4.0)(@types/react@19.2.15)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(vite@6.4.3(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))(webpack@5.106.2)':
+  '@storybook/addon-docs@10.4.0(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(esbuild@0.27.7)(rollup@4.70.2)(storybook@10.4.0(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@testing-library/dom@10.4.0)(@types/react@19.2.15)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(vite@6.4.6(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))(webpack@5.106.2)':
     dependencies:
       '@mdx-js/react': 3.1.1(@types/react@19.2.15)(react@19.2.6)
-      '@storybook/csf-plugin': 10.4.0(esbuild@0.27.7)(rollup@4.70.2)(storybook@10.4.0(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@testing-library/dom@10.4.0)(@types/react@19.2.15)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(vite@6.4.3(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))(webpack@5.106.2)
+      '@storybook/csf-plugin': 10.4.0(esbuild@0.27.7)(rollup@4.70.2)(storybook@10.4.0(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@testing-library/dom@10.4.0)(@types/react@19.2.15)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(vite@6.4.6(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))(webpack@5.106.2)
       '@storybook/icons': 2.0.2(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       '@storybook/react-dom-shim': 10.4.0(@types/react-dom@19.2.3(@types/react@19.2.15))(@types/react@19.2.15)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(storybook@10.4.0(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@testing-library/dom@10.4.0)(@types/react@19.2.15)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))
       react: 19.2.6
@@ -10977,14 +10978,14 @@ snapshots:
       storybook: 10.4.0(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@testing-library/dom@10.4.0)(@types/react@19.2.15)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       ts-dedent: 2.2.0
 
-  '@storybook/csf-plugin@10.4.0(esbuild@0.27.7)(rollup@4.70.2)(storybook@10.4.0(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@testing-library/dom@10.4.0)(@types/react@19.2.15)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(vite@6.4.3(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))(webpack@5.106.2)':
+  '@storybook/csf-plugin@10.4.0(esbuild@0.27.7)(rollup@4.70.2)(storybook@10.4.0(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@testing-library/dom@10.4.0)(@types/react@19.2.15)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(vite@6.4.6(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))(webpack@5.106.2)':
     dependencies:
       storybook: 10.4.0(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)(@testing-library/dom@10.4.0)(@types/react@19.2.15)(prettier@3.8.3)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       unplugin: 2.3.11
     optionalDependencies:
       esbuild: 0.27.7
       rollup: 4.70.2
-      vite: 6.4.3(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3)
+      vite: 6.4.6(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3)
       webpack: 5.106.2(esbuild@0.27.7)(postcss@8.5.28)(webpack-cli@7.3.1)
 
   '@storybook/global@5.0.0': {}
@@ -11685,7 +11686,7 @@ snapshots:
 
   '@ungap/structured-clone@1.3.1': {}
 
-  '@vitejs/plugin-react@4.7.0(vite@6.4.3(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))':
+  '@vitejs/plugin-react@4.7.0(vite@6.4.6(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3))':
     dependencies:
       '@babel/core': 7.29.17
       '@babel/plugin-transform-react-jsx-self': 7.29.7(@babel/core@7.29.17)
@@ -11693,7 +11694,7 @@ snapshots:
       '@rolldown/pluginutils': 1.0.0-beta.27
       '@types/babel__core': 7.20.5
       react-refresh: 0.17.0
-      vite: 6.4.3(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3)
+      vite: 6.4.6(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3)
     transitivePeerDependencies:
       - supports-color
 
@@ -17982,7 +17983,7 @@ snapshots:
       fsevents: 2.3.3
       terser: 5.51.2
 
-  vite@6.4.3(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3):
+  vite@6.4.6(@types/node@22.19.17)(jiti@2.7.0)(terser@5.51.2)(yaml@2.8.3):
     dependencies:
       esbuild: 0.25.12
       fdir: 6.5.0(picomatch@4.0.7)
