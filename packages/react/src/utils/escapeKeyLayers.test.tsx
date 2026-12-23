@@ -1,6 +1,7 @@
 /**
- * Escape should close an open Combobox list before the container around it.
- * See https://github.com/dequelabs/cauldron/issues/2567
+ * Escape should close one layer at a time, innermost first. See
+ * https://github.com/dequelabs/cauldron/issues/2567 and
+ * https://github.com/dequelabs/cauldron/issues/2646
  */
 import React, { useRef, useState } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -14,6 +15,7 @@ import TwoColumnPanel, {
   ColumnLeft,
   ColumnRight
 } from '../components/TwoColumnPanel';
+import Tooltip from '../components/Tooltip';
 import TooltipTabstop from '../components/TooltipTabstop';
 
 type ContainerProps = {
@@ -170,11 +172,7 @@ describe.each(containers)('%s', (_name, Container) => {
   });
 });
 
-// AnchoredOverlay and Popover are left out: like Tooltip, both render an
-// AnchoredOverlay, and the outermost AnchoredOverlay handles Escape first.
-describe.each(
-  containers.filter(([name]) => name === 'Drawer' || name === 'Modal')
-)('%s', (_name, Container) => {
+describe.each(containers)('%s', (_name, Container) => {
   test('Escape closes a hovered Tooltip before the container', async () => {
     const user = userEvent.setup();
     const onClose = jest.fn();
@@ -194,6 +192,9 @@ describe.each(
       screen.queryByRole('tooltip', { hidden: true })
     ).not.toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -275,5 +276,137 @@ describe('TwoColumnPanel (narrow screen)', () => {
       screen.queryByRole('tooltip', { name: 'Hello Tooltip' })
     ).not.toBeInTheDocument();
     expect(isPanelCollapsed()).toBe(false);
+  });
+});
+
+describe('nested overlays', () => {
+  test('Escape closes a Tooltip on the trigger before the Popover', async () => {
+    const user = userEvent.setup();
+    const onClose = jest.fn();
+    const PopoverWithTooltip = () => {
+      const targetRef = useRef<HTMLButtonElement>(null);
+      const [show, setShow] = useState(false);
+      return (
+        <>
+          <button ref={targetRef} onClick={() => setShow(true)}>
+            open popover
+          </button>
+          <Tooltip target={targetRef}>Hello Tooltip</Tooltip>
+          <Popover
+            variant="custom"
+            aria-label="Popover"
+            target={targetRef}
+            show={show}
+            onClose={() => {
+              onClose();
+              setShow(false);
+            }}
+          >
+            <p>plain text</p>
+          </Popover>
+        </>
+      );
+    };
+    render(<PopoverWithTooltip />);
+
+    // the Tooltip opens before the Popover does
+    await user.click(screen.getByRole('button', { name: 'open popover' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('tooltip', { hidden: true })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(
+      screen.queryByRole('tooltip', { hidden: true })
+    ).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  const PopoverInOverlay = ({
+    onOverlayClose,
+    onPopoverClose,
+    defaultShow
+  }: {
+    onOverlayClose: () => void;
+    onPopoverClose: () => void;
+    defaultShow: boolean;
+  }) => {
+    const targetRef = useRef<HTMLButtonElement>(null);
+    const [show, setShow] = useState(defaultShow);
+    return (
+      <AnchoredOverlayContainer onClose={onOverlayClose}>
+        <button ref={targetRef} onClick={() => setShow(true)}>
+          open popover
+        </button>
+        <Popover
+          variant="custom"
+          aria-label="Popover"
+          target={targetRef}
+          show={show}
+          onClose={() => {
+            onPopoverClose();
+            setShow(false);
+          }}
+        >
+          <button>inside popover</button>
+        </Popover>
+      </AnchoredOverlayContainer>
+    );
+  };
+
+  test.each([
+    ['opened later', false],
+    ['open on mount', true]
+  ])(
+    'Escape closes a Popover (%s) before the AnchoredOverlay around it',
+    async (_name, defaultShow) => {
+      const user = userEvent.setup();
+      const onOverlayClose = jest.fn();
+      const onPopoverClose = jest.fn();
+      render(
+        <PopoverInOverlay
+          onOverlayClose={onOverlayClose}
+          onPopoverClose={onPopoverClose}
+          defaultShow={defaultShow}
+        />
+      );
+      if (!defaultShow) {
+        await user.click(screen.getByRole('button', { name: 'open popover' }));
+      }
+
+      await user.keyboard('{Escape}');
+      expect(onPopoverClose).toHaveBeenCalledTimes(1);
+      expect(onOverlayClose).not.toHaveBeenCalled();
+
+      await user.keyboard('{Escape}');
+      expect(onPopoverClose).toHaveBeenCalledTimes(1);
+      expect(onOverlayClose).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  test('Escape closes an AnchoredOverlay around one that has no onOpenChange', async () => {
+    const user = userEvent.setup();
+    const onClose = jest.fn();
+    const Inner = () => {
+      const targetRef = useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button ref={targetRef}>inner target</button>
+          <AnchoredOverlay target={targetRef} open>
+            inner
+          </AnchoredOverlay>
+        </>
+      );
+    };
+    render(
+      <AnchoredOverlayContainer onClose={onClose}>
+        <Inner />
+      </AnchoredOverlayContainer>
+    );
+
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
