@@ -245,4 +245,32 @@ describe('when the keydown was handled', () => {
     fireEvent.keyUp(button, { key: 'Escape' });
     expect(callback).toBeCalledTimes(1);
   });
+
+  describe('with keydownDefaultPrevented', () => {
+    const renderKeydownDefaultPrevented = () => {
+      const callback = jest.fn();
+      renderHook(() =>
+        useEscapeKey({ callback, keydownDefaultPrevented: true })
+      );
+      return callback;
+    };
+
+    it('should skip the press when the keydown was handled', () => {
+      const callback = renderKeydownDefaultPrevented();
+      button.addEventListener('keydown', preventEscape);
+
+      fireEvent.keyDown(button, { key: 'Escape' });
+      fireEvent.keyUp(button, { key: 'Escape' });
+      expect(callback).not.toBeCalled();
+    });
+
+    it('should call callback when only the keyup was handled', () => {
+      const callback = renderKeydownDefaultPrevented();
+      button.addEventListener('keyup', preventEscape);
+
+      fireEvent.keyDown(button, { key: 'Escape' });
+      fireEvent.keyUp(button, { key: 'Escape' });
+      expect(callback).toBeCalledTimes(1);
+    });
+  });
 });

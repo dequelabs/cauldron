@@ -149,6 +149,29 @@ test('should call onClose on escape keypress', async () => {
   await waitFor(() => expect(onClose).toBeCalled());
 });
 
+test('should stay open when a handler inside stops propagation of the escape keyup', () => {
+  const onClose = jest.fn();
+  const target = document.body.appendChild(document.createElement('button'));
+  render(
+    <Popover
+      variant="custom"
+      aria-label="popover"
+      target={target}
+      show
+      onClose={onClose}
+    >
+      <button>inside</button>
+    </Popover>
+  );
+  const button = screen.getByRole('button', { name: 'inside' });
+  button.addEventListener('keyup', (event) => event.stopPropagation());
+
+  fireEvent.keyDown(button, { key: 'Escape' });
+  fireEvent.keyUp(button, { key: 'Escape' });
+  expect(onClose).not.toBeCalled();
+  target.remove();
+});
+
 test('should call onClose on clicking outside', async () => {
   const onClose = jest.fn();
   const user = userEvent.setup();
