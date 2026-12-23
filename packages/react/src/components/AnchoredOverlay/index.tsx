@@ -15,6 +15,9 @@ import resolveElement from '../../utils/resolveElement';
 import useSharedRef from '../../utils/useSharedRef';
 import useEscapeKey from '../../utils/useEscapeKey';
 import useFocusTrap from '../../utils/useFocusTrap';
+import useNestedOverlays, {
+  NestedOverlaysProvider
+} from '../../utils/useNestedOverlays';
 import { isBrowser } from '../../utils/is-browser';
 
 type AnchoredOverlayProps<
@@ -207,7 +210,14 @@ const AnchoredOverlay = forwardRef(
       }
     });
 
-    useFocusTrap(ref, !focusTrap ? { disabled: true } : focusTrapOptions);
+    const nestedOverlays = useNestedOverlays(ref);
+
+    useFocusTrap(
+      ref,
+      !focusTrap
+        ? { disabled: true }
+        : { contains: nestedOverlays.contains, ...focusTrapOptions }
+    );
 
     useEffect(() => {
       if (typeof onPlacementChange === 'function') {
@@ -233,7 +243,9 @@ const AnchoredOverlay = forwardRef(
         {...props}
         style={{ ...floatingStyles, ...style }}
       >
-        {children}
+        <NestedOverlaysProvider value={nestedOverlays.register}>
+          {children}
+        </NestedOverlaysProvider>
       </Component>
     );
 

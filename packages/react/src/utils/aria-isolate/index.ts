@@ -3,9 +3,16 @@
  */
 export default class AriaIsolate {
   private element: HTMLElement;
+  private keepVisible?: () => HTMLElement[];
   private affectedElements: HTMLElement[];
 
-  constructor(el: HTMLElement) {
+  constructor(
+    el: HTMLElement,
+    options: {
+      /** Returns other elements that should not be hidden. */
+      keepVisible?: () => HTMLElement[];
+    } = {}
+  ) {
     // eslint-disable-next-line ssr-friendly/no-dom-globals-in-constructor
     if (typeof HTMLElement === 'undefined' || !(el instanceof HTMLElement)) {
       throw new Error(
@@ -14,31 +21,42 @@ export default class AriaIsolate {
     }
 
     this.element = el;
+    this.keepVisible = options.keepVisible;
     this.affectedElements = [];
   }
 
   /**
-   * applies aria-hidden to everything except direct parents of `this.element`
+   * applies aria-hidden to everything except `this.element`, the `keepVisible`
+   * elements, and their direct parents
    */
   activate() {
-    let parent = this.element.parentNode;
+    const elements = [this.element, ...(this.keepVisible?.() ?? [])];
+    // Anything inside another visible element is already visible
+    const visibleElements = elements.filter(
+      (element) =>
+        !elements.some((other) => other !== element && other.contains(element))
+    );
 
-    while (parent && parent.nodeName !== 'HTML') {
-      Array.prototype.slice
-        .call(parent.children)
-        .forEach((child: HTMLElement) => {
-          if (child !== this.element && !child.contains(this.element)) {
-            if (child.getAttribute('aria-hidden') === 'true') {
-              return;
+    visibleElements.forEach((element) => {
+      let parent = element.parentNode;
+
+      while (parent && parent.nodeName !== 'HTML') {
+        Array.prototype.slice
+          .call(parent.children)
+          .forEach((child: HTMLElement) => {
+            if (!visibleElements.some((visible) => child.contains(visible))) {
+              if (child.getAttribute('aria-hidden') === 'true') {
+                return;
+              }
+
+              this.affectedElements.push(child);
+              child.setAttribute('aria-hidden', 'true');
             }
+          });
 
-            this.affectedElements.push(child);
-            child.setAttribute('aria-hidden', 'true');
-          }
-        });
-
-      parent = parent.parentNode;
-    }
+        parent = parent.parentNode;
+      }
+    });
   }
 
   /**
