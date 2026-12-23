@@ -411,6 +411,10 @@ const Combobox = forwardRef<
         }
 
         if (escKeypress) {
+          // prevent a surrounding container from closing along with the listbox
+          if (open) {
+            event.preventDefault();
+          }
           setOpen(false);
           return;
         }
