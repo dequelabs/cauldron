@@ -159,6 +159,13 @@ const ActionMenuComponent = forwardRef<HTMLElement, ActionMenuProps>(
       (key: string, event: onActionEvent) => {
         // istanbul ignore else
         if (!event.defaultPrevented) {
+          // Return focus to the trigger before closing: hiding the
+          // overlay while the list still has focus drops focus to
+          // <body> in Chrome, and anything the action opens (e.g. a
+          // Modal) would record <body> as its focus return target.
+          if (actionMenuListRef.current?.contains(document.activeElement)) {
+            triggerRef.current?.focus();
+          }
           setOpen(false);
         }
 
