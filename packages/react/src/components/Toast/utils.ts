@@ -6,6 +6,7 @@ interface TypeMap {
   [name: string]: {
     className: string;
     icon: IconType;
+    label: string;
   };
 }
 
@@ -15,23 +16,28 @@ interface TypeMap {
 export const typeMap: TypeMap = {
   confirmation: {
     className: 'success',
-    icon: 'check-circle'
+    icon: 'check-circle',
+    label: 'Success'
   },
   caution: {
     className: 'warning',
-    icon: 'caution'
+    icon: 'caution',
+    label: 'Warning'
   },
   'action-needed': {
     className: 'error',
-    icon: 'no'
+    icon: 'no',
+    label: 'Error'
   },
   error: {
     className: 'error',
-    icon: 'caution'
+    icon: 'caution',
+    label: 'Error'
   },
   info: {
     className: 'info',
-    icon: 'info-circle-alt'
+    icon: 'info-circle-alt',
+    label: 'Information'
   }
 };
 

@@ -318,3 +318,36 @@ test('deprecated toastRef prop is still populated with the toast DOM element', a
     expect(toastRef.current).toBe(screen.getByTestId('toast'));
   });
 });
+
+const toastTypeLabels: Record<ToastProps['type'], string> = {
+  confirmation: 'Success:',
+  caution: 'Warning:',
+  error: 'Error:',
+  'action-needed': 'Error:',
+  info: 'Information:'
+};
+
+Object.entries(toastTypeLabels).forEach(([key, label]) => {
+  test(`should render a text alternative for the type icon with type="${key}"`, () => {
+    render(
+      <Toast type={key as ToastProps['type']} show data-testid="toast">
+        {testString}
+      </Toast>
+    );
+    const toast = screen.getByTestId('toast');
+    expect(toast).toHaveTextContent(`${label}${testString}`);
+    const icon = toast.querySelector('.Icon');
+    expect(icon).not.toHaveAttribute('aria-hidden', 'true');
+  });
+});
+
+test('should allow overriding the type icon text alternative with typeText', () => {
+  render(
+    <Toast type="caution" typeText="Peringatan" show data-testid="toast">
+      {testString}
+    </Toast>
+  );
+  expect(screen.getByTestId('toast')).toHaveTextContent(
+    `Peringatan:${testString}`
+  );
+});
