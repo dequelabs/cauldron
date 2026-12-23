@@ -16,6 +16,9 @@ import AriaIsolate from '../../utils/aria-isolate';
 import useSharedRef from '../../utils/useSharedRef';
 import useEscapeKey from '../../utils/useEscapeKey';
 import useFocusTrap from '../../utils/useFocusTrap';
+import useNestedOverlays, {
+  NestedOverlaysProvider
+} from '../../utils/useNestedOverlays';
 import { isBrowser } from '../../utils/is-browser';
 
 export type PopoverVariant = 'prompt' | 'custom';
@@ -105,6 +108,7 @@ const Popover = forwardRef<HTMLDivElement, PopoverProps>(
     );
     const [isolator, setIsolator] = useState<AriaIsolate | null>(null);
     const popoverRef = useSharedRef<HTMLDivElement>(ref);
+    const nestedOverlays = useNestedOverlays(popoverRef);
     const [placement, setPlacement] = useState(initialPlacement);
 
     const additionalProps =
@@ -169,7 +173,7 @@ const Popover = forwardRef<HTMLDivElement, PopoverProps>(
 
     const handleClickOutside = useCallback(
       (e: MouseEvent | TouchEvent) => {
-        if (e.target === targetElement) {
+        if (e.target === targetElement || nestedOverlays.contains(e.target)) {
           return;
         }
         if (show) {
@@ -181,7 +185,11 @@ const Popover = forwardRef<HTMLDivElement, PopoverProps>(
 
     const attachIsolator = () => {
       if (popoverRef?.current) {
-        setIsolator(new AriaIsolate(popoverRef?.current));
+        setIsolator(
+          new AriaIsolate(popoverRef?.current, {
+            keepVisible: nestedOverlays.getElements
+          })
+        );
       }
     };
 
@@ -193,49 +201,60 @@ const Popover = forwardRef<HTMLDivElement, PopoverProps>(
       [show]
     );
 
-    useFocusTrap(popoverRef, { disabled: !show, returnFocus: true });
+    useFocusTrap(popoverRef, {
+      disabled: !show,
+      returnFocus: true,
+      contains: nestedOverlays.contains
+    });
 
     if (!show || !isBrowser()) {
       return null;
     }
 
     return (
-      <ClickOutsideListener onClickOutside={handleClickOutside}>
-        <AnchoredOverlay
-          id={id}
-          className={classnames('Popover', `Popover--${placement}`, className, {
-            'Popover--hidden': !show,
-            'Popover--prompt': variant === 'prompt'
-          })}
-          ref={popoverRef}
-          role="dialog"
-          target={target}
-          open={show}
-          placement={initialPlacement}
-          onPlacementChange={setPlacement}
-          offset={8}
-          // guarded by isBrowser() check
-          // eslint-disable-next-line ssr-friendly/no-dom-globals-in-react-fc
-          portal={portal || document?.body}
-          {...additionalProps}
-          {...props}
-        >
-          <div className="Popover__popoverArrow" />
-          <div className="Popover__borderLeft" />
-          {variant === 'prompt' ? (
-            <PromptPopoverContent
-              applyButtonText={applyButtonText}
-              onApply={onApply}
-              closeButtonText={closeButtonText}
-              infoText={infoText || ''}
-              onClose={handleClosePopover}
-              infoTextId={`${id}-label`}
-            />
-          ) : (
-            children
-          )}
-        </AnchoredOverlay>
-      </ClickOutsideListener>
+      <NestedOverlaysProvider value={nestedOverlays.register}>
+        <ClickOutsideListener onClickOutside={handleClickOutside}>
+          <AnchoredOverlay
+            id={id}
+            className={classnames(
+              'Popover',
+              `Popover--${placement}`,
+              className,
+              {
+                'Popover--hidden': !show,
+                'Popover--prompt': variant === 'prompt'
+              }
+            )}
+            ref={popoverRef}
+            role="dialog"
+            target={target}
+            open={show}
+            placement={initialPlacement}
+            onPlacementChange={setPlacement}
+            offset={8}
+            // guarded by isBrowser() check
+            // eslint-disable-next-line ssr-friendly/no-dom-globals-in-react-fc
+            portal={portal || document?.body}
+            {...additionalProps}
+            {...props}
+          >
+            <div className="Popover__popoverArrow" />
+            <div className="Popover__borderLeft" />
+            {variant === 'prompt' ? (
+              <PromptPopoverContent
+                applyButtonText={applyButtonText}
+                onApply={onApply}
+                closeButtonText={closeButtonText}
+                infoText={infoText || ''}
+                onClose={handleClosePopover}
+                infoTextId={`${id}-label`}
+              />
+            ) : (
+              children
+            )}
+          </AnchoredOverlay>
+        </ClickOutsideListener>
+      </NestedOverlaysProvider>
     );
   }
 );
