@@ -14,6 +14,7 @@ import { type PolymorphicProps } from '../../utils/polymorphicComponent';
 import resolveElement from '../../utils/resolveElement';
 import useSharedRef from '../../utils/useSharedRef';
 import useEscapeKey from '../../utils/useEscapeKey';
+import useEscapeLayer, { getEscapeLayer } from '../../utils/useEscapeLayer';
 import useFocusTrap from '../../utils/useFocusTrap';
 import { isBrowser } from '../../utils/is-browser';
 
@@ -192,11 +193,17 @@ const AnchoredOverlay = forwardRef(
       };
     }, [open, elements, update]);
 
+    useEscapeLayer(ref, open && typeof onOpenChange === 'function');
     useEscapeKey({
       active: open,
       capture: true,
       defaultPrevented: true,
       callback: (event: KeyboardEvent) => {
+        // leave the press to the overlay it should close
+        const escapeLayer = getEscapeLayer(event);
+        if (escapeLayer && escapeLayer !== ref.current) {
+          return;
+        }
         // when an anchored overlay is open, we want to prevent other potential "escape"
         // keypress events, like the closing of modals from occurring
         event.preventDefault();
