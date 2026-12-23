@@ -162,3 +162,87 @@ it('should check for default prevented', () => {
   fireKeyUpEvent(false);
   expect(callback).toBeCalledTimes(1);
 });
+
+describe('when the keydown was handled', () => {
+  const preventEscape = (event: KeyboardEvent) => event.preventDefault();
+  let button: HTMLButtonElement;
+
+  beforeEach(() => {
+    button = document.createElement('button');
+    document.body.appendChild(button);
+  });
+
+  afterEach(() => {
+    button.remove();
+  });
+
+  const renderEscapeKey = (defaultPrevented?: boolean) => {
+    const callback = jest.fn();
+    // a new callback on each render re-subscribes the hook's listeners
+    const Component = () => {
+      useEscapeKey({ callback: () => callback(), defaultPrevented });
+      return null;
+    };
+    const { rerender } = render(<Component />);
+    return { callback, rerender: () => rerender(<Component />) };
+  };
+
+  it('should skip the press when defaultPrevented is true', () => {
+    const { callback } = renderEscapeKey(true);
+    button.addEventListener('keydown', preventEscape);
+
+    fireEvent.keyDown(button, { key: 'Escape' });
+    fireEvent.keyUp(button, { key: 'Escape' });
+    expect(callback).not.toBeCalled();
+  });
+
+  it('should call callback when defaultPrevented is not set', () => {
+    const { callback } = renderEscapeKey();
+    button.addEventListener('keydown', preventEscape);
+
+    fireEvent.keyDown(button, { key: 'Escape' });
+    fireEvent.keyUp(button, { key: 'Escape' });
+    expect(callback).toBeCalledTimes(1);
+  });
+
+  it('should call callback for the next press', () => {
+    const { callback } = renderEscapeKey(true);
+    button.addEventListener('keydown', preventEscape, { once: true });
+
+    fireEvent.keyDown(button, { key: 'Escape' });
+    fireEvent.keyUp(button, { key: 'Escape' });
+    fireEvent.keyDown(button, { key: 'Escape' });
+    fireEvent.keyUp(button, { key: 'Escape' });
+    expect(callback).toBeCalledTimes(1);
+  });
+
+  it('should skip the press when only the first of its repeated keydowns was handled', () => {
+    const { callback } = renderEscapeKey(true);
+    button.addEventListener('keydown', preventEscape, { once: true });
+
+    fireEvent.keyDown(button, { key: 'Escape' });
+    fireEvent.keyDown(button, { key: 'Escape', repeat: true });
+    fireEvent.keyUp(button, { key: 'Escape' });
+    expect(callback).not.toBeCalled();
+  });
+
+  it('should skip the press when a render happens before the keyup', () => {
+    const { callback, rerender } = renderEscapeKey(true);
+    button.addEventListener('keydown', preventEscape);
+
+    fireEvent.keyDown(button, { key: 'Escape' });
+    rerender();
+    fireEvent.keyUp(button, { key: 'Escape' });
+    expect(callback).not.toBeCalled();
+  });
+
+  it('should forget a handled keydown whose keyup never arrived', () => {
+    const { callback } = renderEscapeKey(true);
+    button.addEventListener('keydown', preventEscape, { once: true });
+
+    fireEvent.keyDown(button, { key: 'Escape' });
+    fireEvent.keyDown(button, { key: 'Escape' });
+    fireEvent.keyUp(button, { key: 'Escape' });
+    expect(callback).toBeCalledTimes(1);
+  });
+});
