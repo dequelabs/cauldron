@@ -18,6 +18,12 @@ export interface ToastProps extends React.HTMLAttributes<HTMLDivElement> {
   onDismiss?: () => void;
   dismissText?: string;
   /**
+   * Text alternative for the toast type icon, read before the message
+   * (e.g. "Warning"). Defaults to a label based on `type`; override
+   * for localization.
+   */
+  typeText?: string;
+  /**
    * @deprecated Use the forwarded `ref` instead. Will be removed in the next major version.
    */
   toastRef?: React.Ref<HTMLDivElement>;
@@ -39,6 +45,7 @@ const Toast = forwardRef<HTMLDivElement, ToastProps>(
         // noop
       },
       dismissText = 'Dismiss',
+      typeText,
       toastRef,
       focus = true,
       show = false,
@@ -151,7 +158,7 @@ const Toast = forwardRef<HTMLDivElement, ToastProps>(
       <>
         <div ref={elRef} {...defaultProps} {...otherProps}>
           <div className="Toast__message">
-            <Icon type={typeMap[type].icon} />
+            <Icon type={typeMap[type].icon} label={`${typeText ?? typeMap[type].label}:`} />
             <div className="Toast__message-content">{children}</div>
           </div>
           {type !== 'action-needed' && dismissible && (
