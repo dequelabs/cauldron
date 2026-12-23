@@ -188,7 +188,9 @@ const Popover = forwardRef<HTMLDivElement, PopoverProps>(
     useEscapeKey(
       {
         callback: handleClosePopover,
-        active: show
+        active: show,
+        // AnchoredOverlay prevents every Escape keyup, so only check the keydown
+        keydownDefaultPrevented: true
       },
       [show]
     );

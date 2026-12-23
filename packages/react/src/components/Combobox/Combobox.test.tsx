@@ -767,10 +767,27 @@ test('should not prevent default with enter keypress and closed listbox', () => 
   fireSyntheticEvent('focus', { preventDefault });
   expect(preventDefault.notCalled).toBeTruthy();
   assertListboxIsOpen(true);
-  fireSyntheticEvent('keyDown', { preventDefault, key: 'Escape' });
+  fireEvent.keyDown(combobox, { key: 'Escape' });
   assertListboxIsOpen(false);
   fireSyntheticEvent('keyDown', { preventDefault, key: 'Enter' });
   expect(preventDefault.notCalled).toBeTruthy();
+});
+
+test('should prevent default with escape keypress only when listbox is open', () => {
+  render(
+    <Combobox label="label">
+      <ComboboxOption>Apple</ComboboxOption>
+    </Combobox>
+  );
+
+  const combobox = screen.getByRole('combobox');
+  fireEvent.focus(combobox);
+  assertListboxIsOpen(true);
+
+  // fireEvent returns false when the event's default was prevented
+  expect(fireEvent.keyDown(combobox, { key: 'Escape' })).toBe(false);
+  assertListboxIsOpen(false);
+  expect(fireEvent.keyDown(combobox, { key: 'Escape' })).toBe(true);
 });
 
 test('should set aria-activedescendent for active combobox options', () => {
