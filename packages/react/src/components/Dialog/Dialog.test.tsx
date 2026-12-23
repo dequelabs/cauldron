@@ -1,5 +1,11 @@
-import React, { useState } from 'react';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import React, { useRef, useState } from 'react';
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+  waitFor
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { spy } from 'sinon';
 import Dialog, {
@@ -169,6 +175,33 @@ test('should support portal element', async () => {
     </Dialog>
   );
   waitFor(() => expect(within(element).getByRole('dialog')).toBeTruthy());
+});
+
+test('should only close on escape from within a ref portal', () => {
+  const onClose = jest.fn();
+  // The portal mounts together with the Dialog, so its ref is not set until
+  // after the first render
+  const PortalDialog = () => {
+    const portalRef = useRef<HTMLDivElement>(null);
+    return (
+      <>
+        <button>outside</button>
+        <div ref={portalRef}>
+          <button>in portal</button>
+        </div>
+        <Dialog {...defaultProps} portal={portalRef} onClose={onClose}>
+          Test Dialog
+        </Dialog>
+      </>
+    );
+  };
+  render(<PortalDialog />);
+
+  fireEvent.keyUp(screen.getByText('outside'), { key: 'Escape' });
+  expect(onClose).not.toHaveBeenCalled();
+
+  fireEvent.keyUp(screen.getByText('in portal'), { key: 'Escape' });
+  expect(onClose).toHaveBeenCalledTimes(1);
 });
 
 test('should render close button', () => {

@@ -14,6 +14,7 @@ import ClickOutsideListener from '../ClickOutsideListener';
 import Button from '../Button';
 import AriaIsolate from '../../utils/aria-isolate';
 import useSharedRef from '../../utils/useSharedRef';
+import useEscapeKey from '../../utils/useEscapeKey';
 import useFocusTrap from '../../utils/useFocusTrap';
 import { isBrowser } from '../../utils/is-browser';
 
@@ -184,6 +185,16 @@ const Popover = forwardRef<HTMLDivElement, PopoverProps>(
       }
     };
 
+    useEscapeKey(
+      {
+        callback: handleClosePopover,
+        active: show,
+        // AnchoredOverlay prevents every Escape keyup, so only check the keydown
+        keydownDefaultPrevented: true
+      },
+      [show]
+    );
+
     useFocusTrap(popoverRef, { disabled: !show, returnFocus: true });
 
     if (!show || !isBrowser()) {
@@ -202,8 +213,6 @@ const Popover = forwardRef<HTMLDivElement, PopoverProps>(
           role="dialog"
           target={target}
           open={show}
-          // AnchoredOverlay handles Escape
-          onOpenChange={handleClosePopover}
           placement={initialPlacement}
           onPlacementChange={setPlacement}
           offset={8}

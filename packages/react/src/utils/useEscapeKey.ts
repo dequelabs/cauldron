@@ -1,5 +1,5 @@
 import { useEffect, useRef, type DependencyList } from 'react';
-import { isBrowser } from './is-browser';
+import type { ElementOrRef } from '../types';
 import resolveElement from './resolveElement';
 
 const isEscapeKey = (event: KeyboardEvent) =>
@@ -12,6 +12,7 @@ const isEscapeKey = (event: KeyboardEvent) =>
  *
  * With `defaultPrevented: true`, a press is skipped when either its keydown or
  * the event being listened for was already handled with `preventDefault()`.
+ * With `keydownDefaultPrevented: true`, only the keydown is checked.
  *
  * @example
  * useEscapeKey(() => close())
@@ -21,23 +22,23 @@ export default function useEscapeKey<T extends HTMLElement = HTMLElement>(
     active?: boolean;
     callback: (event: KeyboardEvent) => void;
     event?: 'keydown' | 'keypress' | 'keyup';
-    target?: T | React.RefObject<T> | React.MutableRefObject<T>;
+    target?: ElementOrRef<T>;
     defaultPrevented?: boolean;
+    keydownDefaultPrevented?: boolean;
     capture?: boolean;
   },
   dependencies: DependencyList = []
 ) {
   const callback = options.callback;
   const event = options.event || 'keyup';
-  const target = isBrowser()
-    ? resolveElement(options.target) || document.body
-    : null;
   const active = typeof options.active === 'boolean' ? options.active : true;
+  const checkKeydown =
+    options.defaultPrevented || options.keydownDefaultPrevented;
   // A ref, since the effects can re-run between the keydown and the keyup
   const keydownHandledRef = useRef(false);
 
   useEffect(() => {
-    if (!active || !options.defaultPrevented) {
+    if (!active || !checkKeydown) {
       return;
     }
 
@@ -55,9 +56,14 @@ export default function useEscapeKey<T extends HTMLElement = HTMLElement>(
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [active, options.defaultPrevented]);
+  }, [active, checkKeydown]);
 
   useEffect(() => {
+    // Resolved here because a ref may not be attached until after mount
+    const target = options.target
+      ? resolveElement(options.target)
+      : document.body;
+
     const eventListener = (event: KeyboardEvent) => {
       if (!isEscapeKey(event)) {
         return;
@@ -69,8 +75,8 @@ export default function useEscapeKey<T extends HTMLElement = HTMLElement>(
       }
 
       if (
-        options.defaultPrevented &&
-        (event.defaultPrevented || keydownHandled)
+        (checkKeydown && keydownHandled) ||
+        (options.defaultPrevented && event.defaultPrevented)
       ) {
         return;
       }
@@ -89,9 +95,10 @@ export default function useEscapeKey<T extends HTMLElement = HTMLElement>(
     active,
     callback,
     event,
-    target,
+    options.target,
     options.capture,
     options.defaultPrevented,
+    checkKeydown,
     ...dependencies
   ]);
 }

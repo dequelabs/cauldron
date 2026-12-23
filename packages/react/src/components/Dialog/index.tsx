@@ -90,7 +90,7 @@ const Dialog = forwardRef<HTMLDivElement, DialogProps>(
     useEscapeKey({
       callback: handleClose,
       active: show && !forceAction,
-      target: portal as React.RefObject<HTMLElement> | HTMLElement | undefined,
+      target: portal,
       defaultPrevented: true
     });
 
