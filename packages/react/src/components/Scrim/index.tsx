@@ -11,6 +11,7 @@ interface ScrimState {
 
 export default class Scrim extends React.Component<ScrimProps, ScrimState> {
   private el: HTMLDivElement | null;
+  private fadeOutTimeout?: ReturnType<typeof setTimeout>;
 
   constructor(props: ScrimProps) {
     super(props);
@@ -28,6 +29,9 @@ export default class Scrim extends React.Component<ScrimProps, ScrimState> {
   }
 
   fadeIn() {
+    // a pending fade out would otherwise remove the scrim after it is shown again
+    clearTimeout(this.fadeOutTimeout);
+
     this.setState({ destroy: false }, () => {
       this.setState({
         animationClass: 'Scrim--show'
@@ -49,7 +53,7 @@ export default class Scrim extends React.Component<ScrimProps, ScrimState> {
   fadeOut() {
     this.setState({ animationClass: 'Scrim--show' }, () => {
       // using setTimeout because css transitions require us to add the classes separately
-      setTimeout(() => {
+      this.fadeOutTimeout = setTimeout(() => {
         this.setState({ animationClass: '' }, () => {
           this.setState({ destroy: true });
         });
