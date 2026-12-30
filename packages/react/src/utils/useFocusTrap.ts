@@ -67,7 +67,8 @@ function createTrapGuard(): HTMLSpanElement {
 
 function createFocusTrap(
   targetElement: Element,
-  initialFocusElement: HTMLElement | null
+  initialFocusElement: HTMLElement | null,
+  contains?: (node: EventTarget | null) => boolean
 ): FocusTrap {
   const startGuard = createTrapGuard();
   const endGuard = createTrapGuard();
@@ -87,7 +88,10 @@ function createFocusTrap(
       eventTarget as Element
     );
 
-    if (focusTrapMetadata.suspended) {
+    if (
+      focusTrapMetadata.suspended ||
+      (!elementContainsTarget && contains?.(eventTarget))
+    ) {
       return;
     }
 
@@ -200,13 +204,19 @@ export default function useFocusTrap<
      * can be provided to override the default active element behavior.
      */
     returnFocusElement?: ElementOrRef<FocusElement>;
+    /**
+     * Returns true for nodes outside of the target that can also receive
+     * focus. Read when the trap is activated.
+     */
+    contains?: (node: EventTarget | null) => boolean;
   } = {}
 ): React.RefObject<Readonly<FocusTrap> | null> {
   const {
     disabled = false,
     returnFocus = true,
     initialFocusElement: initialFocusElementOrRef,
-    returnFocusElement
+    returnFocusElement,
+    contains
   } = options;
   const focusTrap = useRef<FocusTrap | null>(null);
   const returnFocusElementRef = useRef<HTMLElement | null>(null);
@@ -233,7 +243,11 @@ export default function useFocusTrap<
 
     returnFocusElementRef.current = getActiveElement(targetElement);
 
-    focusTrap.current = createFocusTrap(targetElement, initialFocusElement);
+    focusTrap.current = createFocusTrap(
+      targetElement,
+      initialFocusElement,
+      contains
+    );
 
     return () => {
       focusTrap.current?.destroy();

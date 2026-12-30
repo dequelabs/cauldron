@@ -18,6 +18,7 @@ import type { ComboboxOptionState } from './ComboboxContext';
 import type { ComboboxValue } from './ComboboxOption';
 import type { ListboxOption } from '../Listbox/ListboxContext';
 import useSharedRef from '../../utils/useSharedRef';
+import useNestedOverlays from '../../utils/useNestedOverlays';
 import { addIdRef } from '../../utils/idRefs';
 import TextFieldWrapper from '../internal/TextFieldWrapper';
 import { ListboxValue } from '../Listbox/ListboxOption';
@@ -186,6 +187,7 @@ const Combobox = forwardRef<
     const comboboxRef = useSharedRef<HTMLDivElement>(ref);
     const inputRef = useSharedRef<HTMLInputElement>(propInputRef);
     const listboxRef = useRef<HTMLUListElement>(null);
+    useNestedOverlays(listboxRef);
     const pillsRef = useRef<HTMLButtonElement[]>([]);
     const isControlled =
       typeof propValue !== 'undefined' &&

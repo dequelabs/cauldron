@@ -13,6 +13,9 @@ import ClickOutsideListener from '../ClickOutsideListener';
 import useEscapeKey from '../../utils/useEscapeKey';
 import useSharedRef from '../../utils/useSharedRef';
 import useFocusTrap from '../../utils/useFocusTrap';
+import useNestedOverlays, {
+  NestedOverlaysProvider
+} from '../../utils/useNestedOverlays';
 import resolveElement from '../../utils/resolveElement';
 import AriaIsolate from '../../utils/aria-isolate';
 import { isBrowser } from '../../utils/is-browser';
@@ -50,6 +53,7 @@ const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
   ) => {
     const drawerRef = useSharedRef(ref);
     const openRef = useRef(!!open);
+    const nestedOverlays = useNestedOverlays(drawerRef);
     const { initialFocus: focusInitial, returnFocus: focusReturn } =
       focusOptions;
     const [isTransitioning, setIsTransitioning] = useState(!!open);
@@ -61,6 +65,12 @@ const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
         onClose();
       }
     }, [open, onClose]);
+
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      if (!nestedOverlays.contains(event.target)) {
+        handleClose();
+      }
+    };
 
     useEffect(() => {
       // jsdom does not trigger transitionend event
@@ -86,7 +96,9 @@ const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
         return;
       }
 
-      const isolator = new AriaIsolate(drawerRef.current);
+      const isolator = new AriaIsolate(drawerRef.current, {
+        keepVisible: nestedOverlays.getElements
+      });
       if (open) {
         isolator.activate();
       } else {
@@ -112,7 +124,8 @@ const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
       disabled: !isModal || !open,
       initialFocusElement: focusInitial || drawerRef,
       returnFocus: true,
-      returnFocusElement: focusReturn
+      returnFocusElement: focusReturn,
+      contains: nestedOverlays.contains
     });
 
     const portalElement = resolveElement(portal);
@@ -120,7 +133,7 @@ const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
     return createPortal(
       <>
         <ClickOutsideListener
-          onClickOutside={handleClose}
+          onClickOutside={handleClickOutside}
           mouseEvent={open ? undefined : false}
           touchEvent={open ? undefined : false}
           target={drawerRef}
@@ -142,7 +155,9 @@ const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
             tabIndex={open ? -1 : undefined}
             {...props}
           >
-            {children}
+            <NestedOverlaysProvider value={nestedOverlays.register}>
+              {children}
+            </NestedOverlaysProvider>
           </div>
         </ClickOutsideListener>
         <Scrim show={!!open && !!isModal} />

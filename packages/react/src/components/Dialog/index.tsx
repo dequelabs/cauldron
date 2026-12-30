@@ -16,6 +16,9 @@ import { useId } from 'react-id-generator';
 import { isBrowser } from '../../utils/is-browser';
 import useSharedRef from '../../utils/useSharedRef';
 import useFocusTrap from '../../utils/useFocusTrap';
+import useNestedOverlays, {
+  NestedOverlaysProvider
+} from '../../utils/useNestedOverlays';
 import {
   DialogContext,
   useDialogContext,
@@ -65,6 +68,7 @@ const Dialog = forwardRef<HTMLDivElement, DialogProps>(
     const [headingId] = useId(1, 'dialog-title-');
     const headingRef = useRef<HTMLHeadingElement>(null);
     const isolatorRef = useRef<AriaIsolate | null>(null);
+    const nestedOverlays = useNestedOverlays(dialogRef);
 
     const headingLevel =
       typeof heading === 'object' && 'level' in heading && heading.level
@@ -78,11 +82,14 @@ const Dialog = forwardRef<HTMLDivElement, DialogProps>(
       }
     }, [show, onClose]);
 
-    const handleClickOutside = useCallback(() => {
-      if (show && !forceAction) {
-        handleClose();
-      }
-    }, [show, forceAction, handleClose]);
+    const handleClickOutside = useCallback(
+      (event: MouseEvent | TouchEvent) => {
+        if (show && !forceAction && !nestedOverlays.contains(event.target)) {
+          handleClose();
+        }
+      },
+      [show, forceAction, handleClose, nestedOverlays.contains]
+    );
 
     const focusHeading = useCallback(() => {
       headingRef.current?.focus();
@@ -101,7 +108,9 @@ const Dialog = forwardRef<HTMLDivElement, DialogProps>(
     useEffect(() => {
       if (!show || !dialogRef.current) return;
 
-      isolatorRef.current = new AriaIsolate(dialogRef.current);
+      isolatorRef.current = new AriaIsolate(dialogRef.current, {
+        keepVisible: nestedOverlays.getElements
+      });
       setTimeout(focusHeading);
 
       return () => {
@@ -129,7 +138,8 @@ const Dialog = forwardRef<HTMLDivElement, DialogProps>(
 
     useFocusTrap(dialogRef, {
       disabled: !show,
-      initialFocusElement: headingRef
+      initialFocusElement: headingRef,
+      contains: nestedOverlays.contains
     });
 
     useEffect(() => {
@@ -187,19 +197,21 @@ const Dialog = forwardRef<HTMLDivElement, DialogProps>(
           {...other}
         >
           <DialogContext.Provider value={contextValue}>
-            <div className="Dialog__inner">
-              {heading ? (
-                <DialogHeader>
-                  <DialogHeading>
-                    {typeof heading === 'object' && 'text' in heading
-                      ? heading.text
-                      : heading}
-                  </DialogHeading>
-                  {!forceAction ? <DialogCloseButton /> : null}
-                </DialogHeader>
-              ) : null}
-              {children}
-            </div>
+            <NestedOverlaysProvider value={nestedOverlays.register}>
+              <div className="Dialog__inner">
+                {heading ? (
+                  <DialogHeader>
+                    <DialogHeading>
+                      {typeof heading === 'object' && 'text' in heading
+                        ? heading.text
+                        : heading}
+                    </DialogHeading>
+                    {!forceAction ? <DialogCloseButton /> : null}
+                  </DialogHeader>
+                ) : null}
+                {children}
+              </div>
+            </NestedOverlaysProvider>
           </DialogContext.Provider>
         </div>
       </ClickOutsideListener>
