@@ -1,5 +1,4 @@
 import React, { forwardRef, useState, useCallback, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import classnames from 'classnames';
 import { ContentNode } from '../../types';
 import Button from '../Button';
@@ -91,14 +90,9 @@ const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(
         >
           {hideVisibleLabel && !copied ? children : notificationLabel}
         </Tooltip>
-        {typeof document !== 'undefined' &&
-          createPortal(
-            <Offscreen aria-live="polite">
-              {copied ? notificationLabel : ' '}
-            </Offscreen>,
-            // eslint-disable-next-line ssr-friendly/no-dom-globals-in-react-fc
-            document.body
-          )}
+        <Offscreen aria-live="polite">
+          {copied ? notificationLabel : ' '}
+        </Offscreen>
       </>
     );
   }
