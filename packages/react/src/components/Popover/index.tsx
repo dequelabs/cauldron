@@ -15,6 +15,7 @@ import Button from '../Button';
 import AriaIsolate from '../../utils/aria-isolate';
 import useSharedRef from '../../utils/useSharedRef';
 import useEscapeKey from '../../utils/useEscapeKey';
+import useEscapeLayer, { getEscapeLayer } from '../../utils/useEscapeLayer';
 import useFocusTrap from '../../utils/useFocusTrap';
 import { isBrowser } from '../../utils/is-browser';
 
@@ -185,9 +186,14 @@ const Popover = forwardRef<HTMLDivElement, PopoverProps>(
       }
     };
 
+    useEscapeLayer(popoverRef, show);
     useEscapeKey(
       {
-        callback: handleClosePopover,
+        callback: (event) => {
+          if (getEscapeLayer(event) === popoverRef.current) {
+            handleClosePopover();
+          }
+        },
         active: show,
         // AnchoredOverlay prevents every Escape keyup, so only check the keydown
         keydownDefaultPrevented: true
