@@ -577,6 +577,33 @@ test('should trigger onAction when an action list item is clicked', async () => 
   });
 });
 
+test('should focus the trigger before onAction runs so dialogs record it as the return target', async () => {
+  const user = userEvent.setup();
+  let activeElementDuringAction: Element | null = null;
+  const onAction = jest.fn(() => {
+    activeElementDuringAction = document.activeElement;
+  });
+  render(
+    <ActionMenu {...defaultProps}>
+      <ActionList onAction={onAction}>
+        <ActionListItem>One</ActionListItem>
+        <ActionListItem>Two</ActionListItem>
+      </ActionList>
+    </ActionMenu>
+  );
+
+  const trigger = screen.getByRole('button', { name: 'Trigger' });
+  await user.click(trigger);
+  await waitForMenuFocus();
+  await user.keyboard('{Enter}');
+
+  await waitFor(() => {
+    expect(onAction).toHaveBeenCalled();
+  });
+  expect(activeElementDuringAction).toBe(trigger);
+  expect(trigger).toHaveFocus();
+});
+
 test('should trigger onAction when an action list item has actionKey and is clicked', async () => {
   const user = userEvent.setup();
   const onAction = jest.fn();
