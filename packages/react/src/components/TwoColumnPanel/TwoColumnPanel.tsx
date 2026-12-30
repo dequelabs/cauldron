@@ -219,7 +219,8 @@ const TwoColumnPanel = forwardRef<HTMLDivElement, TwoColumnPanelProps>(
     useEscapeKey(
       {
         callback: () => setCollapsed(true),
-        active: isFocusTrap
+        active: isFocusTrap,
+        defaultPrevented: true
       },
       [setCollapsed]
     );

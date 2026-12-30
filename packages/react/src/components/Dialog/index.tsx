@@ -15,6 +15,7 @@ import AriaIsolate from '../../utils/aria-isolate';
 import { useId } from 'react-id-generator';
 import { isBrowser } from '../../utils/is-browser';
 import useSharedRef from '../../utils/useSharedRef';
+import useEscapeKey from '../../utils/useEscapeKey';
 import useFocusTrap from '../../utils/useFocusTrap';
 import {
   DialogContext,
@@ -40,9 +41,6 @@ export interface DialogProps extends React.HTMLAttributes<HTMLDivElement> {
   portal?: React.RefObject<HTMLElement | null> | HTMLElement;
   scrollable?: boolean;
 }
-
-const isEscape = (event: KeyboardEvent) =>
-  event.key === 'Escape' || event.key === 'Esc' || event.keyCode === 27;
 
 const Dialog = forwardRef<HTMLDivElement, DialogProps>(
   (
@@ -89,14 +87,12 @@ const Dialog = forwardRef<HTMLDivElement, DialogProps>(
       isolatorRef.current?.activate();
     }, []);
 
-    const handleEscape = useCallback(
-      (keyboardEvent: KeyboardEvent) => {
-        if (!keyboardEvent.defaultPrevented && isEscape(keyboardEvent)) {
-          handleClose();
-        }
-      },
-      [handleClose]
-    );
+    useEscapeKey({
+      callback: handleClose,
+      active: show && !forceAction,
+      target: portal,
+      defaultPrevented: true
+    });
 
     useEffect(() => {
       if (!show || !dialogRef.current) return;
@@ -108,24 +104,6 @@ const Dialog = forwardRef<HTMLDivElement, DialogProps>(
         isolatorRef.current?.deactivate();
       };
     }, [show, focusHeading]);
-
-    useEffect(() => {
-      if (!forceAction) {
-        const portalElement = portal
-          ? 'current' in portal
-            ? portal.current
-            : portal
-          : document.body;
-
-        if (show) {
-          portalElement?.addEventListener('keyup', handleEscape);
-        }
-
-        return () => {
-          portalElement?.removeEventListener('keyup', handleEscape);
-        };
-      }
-    }, [show, forceAction, portal, handleEscape]);
 
     useFocusTrap(dialogRef, {
       disabled: !show,
