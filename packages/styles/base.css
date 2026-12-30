@@ -55,7 +55,11 @@ h6,
 
 ul {
   margin: 0;
-  padding: 0;
+}
+
+ul,
+ol {
+  padding-inline-start: var(--space-gutter);
 }
 
 button {

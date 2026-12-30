@@ -21,6 +21,7 @@
 
 .Footer ul {
   list-style-type: none;
+  padding-inline-start: 0;
 }
 
 .Footer > * {
