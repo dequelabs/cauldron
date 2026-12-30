@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import Scrim from './';
 import axe from '../../axe';
 
@@ -43,6 +43,20 @@ test('should call fadeOut when show prop updates from truthy to falsey', async (
   await waitFor(() => {
     expect(container.querySelector('.Scrim')).toBeNull();
   });
+});
+
+test('should stay visible when show prop is set again during fade out', async () => {
+  const { container, rerender } = render(<Scrim show={true} />);
+
+  rerender(<Scrim show={false} />);
+  rerender(<Scrim show={true} />);
+
+  // wait for longer than the 100ms fade out
+  await act(() => new Promise((resolve) => setTimeout(resolve, 150)));
+
+  expect(container.querySelector('.Scrim')).toHaveClass(
+    'Scrim--show Scrim--fade-in'
+  );
 });
 
 test('should return null when given a falsey show prop', () => {

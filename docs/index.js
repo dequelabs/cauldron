@@ -51,6 +51,7 @@ const App = () => {
   const navigationRef = useRef(null);
   const actionMenuItemRef = useRef(null);
   const topBarTrigger = useRef();
+  const wasOpenOnPointerDown = useRef(false);
   const [workspaceTabIndex, setWorkspaceTabIndex] = useState(-1);
   const { theme, toggleTheme } = useThemeContext();
 
@@ -61,7 +62,12 @@ const App = () => {
       e.preventDefault();
     }
 
-    setState({ show: !show });
+    // Clicking outside of the drawer closes it before this handler runs, so
+    // `show` can already be false when the trigger is clicked to close it.
+    // Keyboard clicks have a detail of 0 and no pointerdown of their own.
+    const wasOpen = show || (e?.detail > 0 && wasOpenOnPointerDown.current);
+    setState({ show: !wasOpen });
+    wasOpenOnPointerDown.current = false;
   };
 
   const handleThemeChange = (_theme) => () => {
@@ -139,7 +145,12 @@ const App = () => {
       <SkipLink target={'#main-content'} aria-label="Skip" />
       <TopBar role="banner">
         <MenuBar thin={thin} hasTrigger>
-          <TopBarTrigger onClick={onTriggerClick}>
+          <TopBarTrigger
+            onClick={onTriggerClick}
+            onPointerDown={() => {
+              wasOpenOnPointerDown.current = show;
+            }}
+          >
             <button
               tabIndex={-1}
               aria-label="Menu"
