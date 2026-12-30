@@ -31,7 +31,6 @@ export default class AriaIsolate {
    */
   activate() {
     const elements = [this.element, ...(this.keepVisible?.() ?? [])];
-    // Anything inside another visible element is already visible
     const visibleElements = elements.filter(
       (element) =>
         !elements.some((other) => other !== element && other.contains(element))

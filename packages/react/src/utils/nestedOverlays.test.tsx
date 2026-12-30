@@ -240,3 +240,52 @@ describe.each([
     ).not.toBeInTheDocument();
   });
 });
+
+test('Modal stays open on a click in an overlay opened from its heading', async () => {
+  const user = userEvent.setup();
+  const onClose = jest.fn();
+  render(
+    <Modal
+      heading={<NestedOverlay Overlay={PopoverOverlay} />}
+      show
+      onClose={onClose}
+    >
+      <ModalContent>content</ModalContent>
+    </Modal>
+  );
+
+  await user.click(button('open overlay'));
+  await user.click(button('inside overlay'));
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+test('AnchoredOverlay with focusTrap lets focus into a nested overlay but not to unrelated content', async () => {
+  const user = userEvent.setup();
+  const FocusTrapContainer = () => {
+    const targetRef = useRef<HTMLButtonElement>(null);
+    return (
+      <>
+        <button>unrelated</button>
+        <button ref={targetRef}>target</button>
+        <AnchoredOverlay
+          data-testid="container"
+          target={targetRef}
+          open
+          focusTrap
+        >
+          <NestedOverlay Overlay={PortaledAnchoredOverlay} />
+        </AnchoredOverlay>
+      </>
+    );
+  };
+  render(<FocusTrapContainer />);
+  await user.click(button('open overlay'));
+
+  act(() => button('inside overlay').focus());
+  expect(button('inside overlay')).toHaveFocus();
+
+  act(() => button('unrelated').focus());
+  expect(screen.getByTestId('container')).toContainElement(
+    document.activeElement as HTMLElement
+  );
+});

@@ -197,21 +197,21 @@ const Dialog = forwardRef<HTMLDivElement, DialogProps>(
           {...other}
         >
           <DialogContext.Provider value={contextValue}>
-            <div className="Dialog__inner">
-              {heading ? (
-                <DialogHeader>
-                  <DialogHeading>
-                    {typeof heading === 'object' && 'text' in heading
-                      ? heading.text
-                      : heading}
-                  </DialogHeading>
-                  {!forceAction ? <DialogCloseButton /> : null}
-                </DialogHeader>
-              ) : null}
-              <NestedOverlaysProvider value={nestedOverlays.register}>
+            <NestedOverlaysProvider value={nestedOverlays.register}>
+              <div className="Dialog__inner">
+                {heading ? (
+                  <DialogHeader>
+                    <DialogHeading>
+                      {typeof heading === 'object' && 'text' in heading
+                        ? heading.text
+                        : heading}
+                    </DialogHeading>
+                    {!forceAction ? <DialogCloseButton /> : null}
+                  </DialogHeader>
+                ) : null}
                 {children}
-              </NestedOverlaysProvider>
-            </div>
+              </div>
+            </NestedOverlaysProvider>
           </DialogContext.Provider>
         </div>
       </ClickOutsideListener>

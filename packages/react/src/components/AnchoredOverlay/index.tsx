@@ -44,7 +44,10 @@ type AnchoredOverlayProps<
   /** When set, traps focus within the AnchoredOverlay. */
   focusTrap?: boolean;
   /** When `focusTrap` is true, optional arguments to configure the focus trap. */
-  focusTrapOptions?: Parameters<typeof useFocusTrap>[1];
+  focusTrapOptions?: Omit<
+    NonNullable<Parameters<typeof useFocusTrap>[1]>,
+    'contains'
+  >;
   /** Render the anchored overlay in a different location in the dom. */
   portal?: React.RefObject<HTMLElement | null> | HTMLElement;
   children?: React.ReactNode;
@@ -216,7 +219,7 @@ const AnchoredOverlay = forwardRef(
       ref,
       !focusTrap
         ? { disabled: true }
-        : { contains: nestedOverlays.contains, ...focusTrapOptions }
+        : { ...focusTrapOptions, contains: nestedOverlays.contains }
     );
 
     useEffect(() => {
