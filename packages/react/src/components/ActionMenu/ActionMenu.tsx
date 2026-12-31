@@ -159,6 +159,11 @@ const ActionMenuComponent = forwardRef<HTMLElement, ActionMenuProps>(
       (key: string, event: onActionEvent) => {
         // istanbul ignore else
         if (!event.defaultPrevented) {
+          // A dialog opened by this action can capture its return target
+          // before the menu's close effect runs.
+          if (actionMenuListRef.current?.contains(document.activeElement)) {
+            triggerRef.current?.focus();
+          }
           setOpen(false);
         }
 

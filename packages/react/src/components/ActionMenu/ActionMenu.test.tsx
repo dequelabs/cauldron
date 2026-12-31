@@ -19,6 +19,7 @@ import {
 } from '../ActionList';
 import TopBar, { TopBarItem } from '../TopBar';
 import MenuBar from '../MenuBar';
+import Modal from '../Modal';
 
 const defaultProps: React.ComponentProps<typeof ActionMenu> = {
   trigger: <button>Trigger</button>,
@@ -249,6 +250,59 @@ test('should return focus to trigger when closed', async () => {
   await waitFor(() => {
     expect(button).toHaveFocus();
   });
+});
+
+test('returns focus to the trigger after closing a modal', async () => {
+  const user = userEvent.setup();
+  function Example() {
+    const [show, setShow] = React.useState(false);
+    // Render the modal first so its focus trap runs before the menu's effect.
+    return (
+      <>
+        <Modal show={show} heading="Delete" onClose={() => setShow(false)}>
+          Confirm deletion
+        </Modal>
+        <ActionMenu trigger={<button>Options</button>}>
+          <ActionList>
+            <ActionListItem onAction={() => setShow(true)}>
+              Delete
+            </ActionListItem>
+          </ActionList>
+        </ActionMenu>
+      </>
+    );
+  }
+
+  render(<Example />);
+  const trigger = screen.getByRole('button', { name: 'Options' });
+  await user.click(trigger);
+  await waitForMenuFocus();
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(screen.getByRole('heading')).toHaveFocus());
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(trigger).toHaveFocus());
+});
+
+test('preserves focus moved by an item action', async () => {
+  const user = userEvent.setup();
+  const outside = createRef<HTMLButtonElement>();
+  render(
+    <>
+      <ActionMenu trigger={<button>Options</button>}>
+        <ActionList>
+          <ActionListItem onAction={() => outside.current?.focus()}>
+            Move
+          </ActionListItem>
+        </ActionList>
+      </ActionMenu>
+      <button ref={outside}>Outside</button>
+    </>
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Options' }));
+  await waitForMenuFocus();
+  await user.keyboard('{Enter}');
+  expect(outside.current).toHaveFocus();
 });
 
 test('should tab to next element when using action list items', async () => {
