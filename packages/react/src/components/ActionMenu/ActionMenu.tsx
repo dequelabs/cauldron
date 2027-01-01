@@ -157,13 +157,18 @@ const ActionMenuComponent = forwardRef<HTMLElement, ActionMenuProps>(
 
     const handleAction = useCallback(
       (key: string, event: onActionEvent) => {
-        // istanbul ignore else
-        if (!event.defaultPrevented) {
-          setOpen(false);
-        }
-
         if (typeof actionListOnAction === 'function') {
           actionListOnAction(key, event);
+        }
+
+        // istanbul ignore else
+        if (!event.defaultPrevented) {
+          // A dialog opened by this action can capture its return target
+          // before the menu's close effect runs.
+          if (actionMenuListRef.current?.contains(document.activeElement)) {
+            triggerRef.current?.focus();
+          }
+          setOpen(false);
         }
       },
       [actionListOnAction]

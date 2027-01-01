@@ -19,6 +19,7 @@ import {
 } from '../ActionList';
 import TopBar, { TopBarItem } from '../TopBar';
 import MenuBar from '../MenuBar';
+import Modal from '../Modal';
 
 const defaultProps: React.ComponentProps<typeof ActionMenu> = {
   trigger: <button>Trigger</button>,
@@ -249,6 +250,83 @@ test('should return focus to trigger when closed', async () => {
   await waitFor(() => {
     expect(button).toHaveFocus();
   });
+});
+
+test('returns focus to the trigger after closing a modal', async () => {
+  const user = userEvent.setup();
+  function Example() {
+    const [show, setShow] = React.useState(false);
+    // Render the modal first so its focus trap runs before the menu's effect.
+    return (
+      <>
+        <Modal show={show} heading="Delete" onClose={() => setShow(false)}>
+          Confirm deletion
+        </Modal>
+        <ActionMenu trigger={<button>Options</button>}>
+          <ActionList>
+            <ActionListItem onAction={() => setShow(true)}>
+              Delete
+            </ActionListItem>
+          </ActionList>
+        </ActionMenu>
+      </>
+    );
+  }
+
+  render(<Example />);
+  const trigger = screen.getByRole('button', { name: 'Options' });
+  await user.click(trigger);
+  await waitForMenuFocus();
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(screen.getByRole('heading')).toHaveFocus());
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(trigger).toHaveFocus());
+});
+
+test.each(['item', 'list'])(
+  'preserves focus moved by the %s action without refocusing the trigger',
+  async (source) => {
+    const user = userEvent.setup();
+    const outside = createRef<HTMLButtonElement>();
+    const move = () => outside.current?.focus();
+    render(
+      <>
+        <ActionMenu trigger={<button>Options</button>}>
+          <ActionList onAction={source === 'list' ? move : undefined}>
+            <ActionListItem onAction={source === 'item' ? move : undefined}>
+              Move
+            </ActionListItem>
+          </ActionList>
+        </ActionMenu>
+        <button ref={outside}>Outside</button>
+      </>
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Options' });
+    await user.click(trigger);
+    await waitForMenuFocus();
+    const onFocus = jest.fn();
+    trigger.addEventListener('focus', onFocus);
+    await user.keyboard('{Enter}');
+    expect(outside.current).toHaveFocus();
+    expect(onFocus).not.toHaveBeenCalled();
+  }
+);
+
+test('keeps menu focus when the list action prevents closing', async () => {
+  const user = userEvent.setup();
+  render(
+    <ActionMenu trigger={<button>Options</button>}>
+      <ActionList onAction={(_, event) => event.preventDefault()}>
+        <ActionListItem>Keep open</ActionListItem>
+      </ActionList>
+    </ActionMenu>
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Options' }));
+  await waitForMenuFocus();
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('menu')).toHaveFocus();
 });
 
 test('should tab to next element when using action list items', async () => {
