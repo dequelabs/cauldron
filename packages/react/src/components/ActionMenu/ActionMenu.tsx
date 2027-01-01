@@ -157,6 +157,10 @@ const ActionMenuComponent = forwardRef<HTMLElement, ActionMenuProps>(
 
     const handleAction = useCallback(
       (key: string, event: onActionEvent) => {
+        if (typeof actionListOnAction === 'function') {
+          actionListOnAction(key, event);
+        }
+
         // istanbul ignore else
         if (!event.defaultPrevented) {
           // A dialog opened by this action can capture its return target
@@ -165,10 +169,6 @@ const ActionMenuComponent = forwardRef<HTMLElement, ActionMenuProps>(
             triggerRef.current?.focus();
           }
           setOpen(false);
-        }
-
-        if (typeof actionListOnAction === 'function') {
-          actionListOnAction(key, event);
         }
       },
       [actionListOnAction]
